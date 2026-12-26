@@ -35,7 +35,9 @@
   function place() {
     if (!link) return;
     var off = /^#\/(dashboard|metadata|configurationpage|wizard)/i.test(location.hash);
-    if (link.disabled !== off) link.disabled = off;
+    // media, not disabled: a sheet disabled while it is still on its way can come out enabled
+    var m = off ? 'not all' : 'all';
+    if (link.media !== m) link.media = m;
     if (D.body && link.parentNode !== D.body) D.body.appendChild(link);   // after every sheet of <head>
   }
   function wrap(k) { var f = history[k]; history[k] = function () { var r = f.apply(this, arguments); place(); return r; }; }
@@ -55,7 +57,7 @@
     if (on) return; on = true;
     vars(); oldOut();
     link = D.createElement('link'); link.rel = 'stylesheet'; link.href = file('blackfrost.css'); link.id = 'blackfrost-css';
-    (D.body || D.head).appendChild(link); place();
+    place(); if (!link.parentNode) D.head.appendChild(link);
     window.addEventListener('hashchange', place); window.addEventListener('popstate', place);
     wrap('pushState'); wrap('replaceState');
     ['blackfrost-login.js', 'blackfrost.js', 'blackfrost-pages.js'].forEach(function (n) {
