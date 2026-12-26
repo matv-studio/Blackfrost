@@ -32,7 +32,7 @@ window.BlackfrostSettings = function (root, st) {
   function look4(s) { return JSON.stringify([s.mode, s.settings || {}, s.theme.id]); }
   function again() {
     try {
-      sessionStorage.setItem('bf-set', JSON.stringify({ tab: S.tab, y: window.pageYOffset, find: S.find }));
+      sessionStorage.setItem('bf-set', JSON.stringify({ tab: S.tab, y: window.pageYOffset || (back && back.y) || 0, find: S.find, saved: !!S.saved }));
       if (st.mode === 'me') localStorage.setItem('bf-only', '1'); else localStorage.removeItem('bf-only');   // the loader starts right away
     } catch (x) {}
     // the loader as the server gives it now, not a copy the browser was told to keep
@@ -73,7 +73,7 @@ window.BlackfrostSettings = function (root, st) {
   function look() {
     var custom = S.wheel, h = '<div class="f"><b>' + L('Logo en haut à gauche', 'Logo at the top left') + '</b><div class="logos">' + [['frost', 'Blackfrost'], ['jellyfin', 'Jellyfin'], ['image', 'Image'], ['none', L('Aucun', 'None')]].map(function (l) {
       return '<button type="button" data-logo="' + l[0] + '" aria-pressed="' + (C.logo === l[0]) + '">' + (l[0] === 'none' ? '' : '<span class="lg">' + logoHtml(l[0]) + '</span>') + '<span>' + l[1] + '</span></button>';
-    }).join('') + '</div>' + (C.logo === 'image' ? '<div class="row"><button type="button" class="b2" data-act="pick" title="' + L('PNG, JPEG, WebP ou SVG, 512 Ko au plus', 'PNG, JPEG, WebP or SVG, 512 KB at most') + '">' + L('Choisir un fichier', 'Choose a file') + '</button><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden><input type="text" data-k="logoUrl" value="' + esc(/^https?:/.test(C.logoUrl) ? C.logoUrl : '') + '" placeholder="' + L('ou une adresse https://', 'or an https:// address') + '" aria-label="' + L('Adresse de l’image', 'Image address') + '"></div>' : '') + '</div>';
+    }).join('') + '</div>' + (C.logo === 'image' ? '<div class="row"><button type="button" class="b2" data-act="pick" title="' + L('PNG, JPEG, WebP ou SVG, 512 Ko au plus', 'PNG, JPEG, WebP or SVG, 512 KB at most') + '">' + L('Choisir un fichier', 'Choose a file') + '</button><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden><input type="text" data-k="logoUrl" value="' + esc(/^https?:/.test(C.logoUrl) ? C.logoUrl : '') + '" placeholder="' + L('ou une adresse https://', 'or an https:// address') + '" aria-label="' + L('Adresse de l’image', 'Image address') + '"></div><p class="mut drop" role="status">' + (S.noPick ? L('Cette application n’ouvre pas la fenêtre de choix : glisse l’image ici, ou colle-la (Ctrl+V).', 'This app does not open the file window: drop the image here, or paste it (Ctrl+V).') : L('Ou glisse l’image ici, ou colle-la (Ctrl+V).', 'Or drop the image here, or paste it (Ctrl+V).')) + '</p>' : '') + '</div>';
     h += field(L('Nom dans le menu', 'Name in the menu'), '<input type="text" maxlength="30" data-k="name" value="' + esc(C.name) + '">');
     h += '<div class="f"><b>' + L('Couleur d’accent', 'Accent colour') + '</b><div class="dots">' + ACCENTS.map(function (a) {
       return '<button type="button" data-accent="' + a[0] + '" title="' + a[1] + '" aria-label="' + a[1] + '" aria-pressed="' + (!custom && C.accent === a[0]) + '" style="background:' + a[0] + '"></button>';
@@ -229,7 +229,11 @@ window.BlackfrostSettings = function (root, st) {
     if (g('use')) { S.busy = true; return api('POST', 'Blackfrost/Theme/Use?id=' + encodeURIComponent(g('use'))).then(function (r) { S.busy = false; fresh(r); shown(); }, function () { S.busy = false; fail(); paint(); }); }
     k = g('act');
     if (k === 'wheel') { S.wheel = !S.wheel; S.hue = toHsv(C.accent)[0]; return paint(); }
-    if (k === 'pick') return root.querySelector('input[type=file]').click();
+    if (k === 'pick') {
+      var file = root.querySelector('input[type=file]'); file.click();
+      // a file window takes the focus; Jellyfin Desktop opens none: say what works there
+      return setTimeout(function () { if (D.hasFocus() && !file.files.length && !S.noPick && root.contains(file)) { S.noPick = true; paint(); } }, 1200);
+    }
     if (k === 'check' || k === 'install') { S.busy = true; paint(); return api('POST', 'Blackfrost/Theme/Update?install=' + (k === 'install')).then(function (r) { S.busy = false; fresh(r); shown(); }, function () { S.busy = false; fail(); paint(); }); }
     if (k === 'run') return ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks')).then(function (ts) { var t2 = ts.filter(function (x) { return x.Key === 'BlackfrostTranslate'; })[0]; return t2 && api('POST', 'ScheduledTasks/Running/' + t2.Id); }).then(function () { S.ran = true; paint(); }, fail);
     if (k === 'reset') {
@@ -238,6 +242,8 @@ window.BlackfrostSettings = function (root, st) {
     }
     if (k === 'save') {
       var pathWas = S.lang && S.lang.configuredPath, langWas = st.languages;
+      b.disabled = true;
+      return copyLink().then(function () {
       st.languages = langs.join(','); st.settings = Object.assign({}, st.settings, C);
       api('POST', 'Blackfrost/Theme', { mode: st.mode, settings: st.settings, autoUpdate: st.autoUpdate, languages: st.languages, translateTitles: st.translateTitles, storagePath: st.storagePath || '' }).then(function () {
         S.dirty = false; S.saved = true;
@@ -245,7 +251,8 @@ window.BlackfrostSettings = function (root, st) {
         if (look4(st) !== applied) return reload.then(again, again);
         paint();
         if (S.lang) return reload.then(loadLang);
-      }).catch(function () { st.languages = langWas; fail(); });
+      }).catch(function () { st.languages = langWas; fail(); paint(); });
+      });
     }
   });
   root.addEventListener('input', function (e) {
@@ -264,12 +271,32 @@ window.BlackfrostSettings = function (root, st) {
       return api('POST', 'Blackfrost/Devices?deviceId=' + encodeURIComponent(t.getAttribute('data-dev')) + '&language=' + encodeURIComponent(t.value)).then(function () { S.lang.devices.forEach(function (d) { if (d.id === t.getAttribute('data-dev')) d.language = t.value || null; }); }, function () { fail(); loadLang(); });
     }
     if (t.type === 'file' && t.files[0]) {
-      if (t.files[0].size > 524288) return Dashboard.alert(L('Image trop lourde : 512 Ko au plus.', 'Image too large: 512 KB at most.'));
-      var r = new FileReader();
-      r.onload = function () { api('POST', 'Blackfrost/logo', String(r.result).split(',')[1]).then(function (x) { C.logoUrl = x.url; change(); }, function () { Dashboard.alert(L('Image refusée : PNG, JPEG, WebP ou SVG.', 'Image refused: PNG, JPEG, WebP or SVG.')); }); };
-      r.readAsDataURL(t.files[0]);
+      takeFile(t.files[0]);
     }
   });
+  // an image, kept on the server
+  function send(blob) {
+    return new Promise(function (yes, no) { var r = new FileReader(); r.onload = function () { yes(String(r.result).split(',')[1]); }; r.onerror = no; r.readAsDataURL(blob); })
+      .then(function (b64) { return api('POST', 'Blackfrost/logo', b64); }).then(function (x) { C.logo = 'image'; C.logoUrl = x.url; });
+  }
+  function takeFile(f) {
+    if (f.size > 524288) return Dashboard.alert(L('Image trop lourde : 512 Ko au plus.', 'Image too large: 512 KB at most.'));
+    send(f).then(change, function () { Dashboard.alert(L('Image refusée : PNG, JPEG, WebP ou SVG.', 'Image refused: PNG, JPEG, WebP or SVG.')); });
+  }
+  // a link can expire (Discord's do within a day): keep a copy when the site lets the browser read the image
+  function copyLink() {
+    var u = C.logoUrl;
+    if (C.logo !== 'image' || !/^https?:/.test(u)) return Promise.resolve(false);
+    return fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+      if (b.size > 524288 || C.logoUrl !== u) throw 0;
+      return send(b);
+    }).then(function () { return true; }, function () { return false; });
+  }
+  function imageIn(dt) { return dt && [].filter.call(dt.files || [], function (f) { return /^image\//.test(f.type); })[0]; }
+  function onLogo() { return S.tab === 'look' && C.logo === 'image'; }
+  root.addEventListener('dragover', function (e) { if (onLogo()) e.preventDefault(); });
+  root.addEventListener('drop', function (e) { var f = onLogo() && imageIn(e.dataTransfer); if (onLogo()) e.preventDefault(); if (f) takeFile(f); });
+  D.addEventListener('paste', function (e) { var f = root.isConnected && onLogo() && imageIn(e.clipboardData); if (f) { e.preventDefault(); takeFile(f); } });
   function wheelAt(e, w) {
     var b = w.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2;
     S.hue = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360;
@@ -286,8 +313,18 @@ window.BlackfrostSettings = function (root, st) {
 
   var back = null;
   try { back = JSON.parse(sessionStorage.getItem('bf-set')); sessionStorage.removeItem('bf-set'); } catch (x) {}
-  if (back) { S.tab = back.tab; S.find = back.find || ''; S.saved = true; }
+  if (back) { S.tab = back.tab; S.find = back.find || ''; S.saved = !!back.saved; }
+  // this browser still runs a loader kept from before (a proxy can impose hours): take the server's, once
+  (function () {
+    var b = window.__bfBoot, now = Date.now(), last = 0, cfg = b && Object.assign({}, b.cfg, { tz: undefined });
+    try { last = +sessionStorage.getItem('bf-fresh') || 0; } catch (x) {}
+    if (st.mode === 'off' ? !b : b && b.mode === st.mode && b.id === st.theme.id && JSON.stringify(cfg) === JSON.stringify(st.settings || {})) return;
+    if (now - last < 60000) return;
+    try { sessionStorage.setItem('bf-fresh', now); } catch (x) { return; }
+    again();
+  })();
   take(); paint();
+  copyLink().then(function (done) { if (done) change(); });   // a link saved earlier
   if (S.tab === 'lang') loadLang();
   if (back && back.y) setTimeout(function () { window.scrollTo(0, back.y); }, 60);
   ApiClient.getUserViews({}, ApiClient.getCurrentUserId()).then(function (r) { S.views = r.Items || []; paint(); }, fail);

@@ -2254,7 +2254,7 @@
     try { was = localStorage.getItem(key); } catch (x) {}
     if (was && was.indexOf('404:') === 0 && Date.now() - +was.slice(4) < 6e5) return;
     repSent = key + lang;
-    A.ajax({ type: 'POST', url: A.getUrl('BlackfrostI18n/MyDevice', { language: lang }) }).then(function (r) {
+    A.ajax({ type: 'POST', url: A.getUrl('Blackfrost/MyDevice', { language: lang }) }).then(function (r) {
       try { localStorage.setItem(key, lang); } catch (x) {}
       return r && typeof r.json === 'function' && r.status !== 204 ? r.json() : r;
     }).then(function (r) {
@@ -2264,7 +2264,9 @@
         if (sessionStorage.getItem('bf-i18n-re') === lang) return;
         sessionStorage.setItem('bf-i18n-re', lang);
       } catch (x) { return; }
-      dropLists(function () { location.reload(); });
+      // the dashboard shows no such list, and may hold settings not saved yet
+      var calm = /^#\/(dashboard|metadata|configurationpage)/i.test(location.hash);
+      dropLists(function () { if (!calm) location.reload(); });
     }, function (e) {
       if (e && e.status === 404) try { localStorage.setItem(key, '404:' + Date.now()); } catch (x) {}
       else if (e && e.status) repSent = null;

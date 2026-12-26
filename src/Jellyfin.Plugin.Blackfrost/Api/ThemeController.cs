@@ -43,7 +43,7 @@ public class ThemeController : ControllerBase
     {
         var cfg = Plugin.Instance!.Configuration;
         var theme = _store.Current();
-        Response.Headers.CacheControl = "no-cache";
+        Response.Headers.CacheControl = "no-store, private";
         if (cfg.Mode is not ("me" or "all"))
         {
             return Content("/* Blackfrost: off */", "text/javascript", Encoding.UTF8);

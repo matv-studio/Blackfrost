@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/matv-studio/Blackfrost/main/package/plugin.png",
     "versions": [
       {
+        "version": "1.0.1.0",
+        "changelog": "## Blackfrost 1.0.1\n\n- Fixed: behind a proxy that keeps `.js` files in the browser (Cloudflare's Browser Cache TTL), new settings and theme versions could take hours to show. The loader's address now changes with them.\n- Built-in theme 1.0.4:\n  - The settings page loads again after a change to the theme, so it shows at once.\n  - Languages: search box for devices and users.\n  - Top bar: with more than four entries, Home and Favorites keep their icon only.\n  - Fixed: the poster corners setting is applied to wide cards too.\n  - Fixed: right after an update, the theme could spill over the dashboard when it was the first page opened.\n  - Logo: drop or paste an image (Jellyfin Desktop opens no file window). An image link is copied on the server, so it cannot expire.\n  - Fixed: the theme reports the display language of the device again.\n  - Preview: a long top bar is no longer cut.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/matv-studio/Blackfrost/main/packages/blackfrost_1.0.1.0.zip",
+        "checksum": "44787bf68a32800224bda9a8efbb72dc",
+        "timestamp": "2026-12-26T17:21:15Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "## Blackfrost 1.0.0\n\nFirst release, for Jellyfin 12.4.\n\n- Dark theme for every client built on the web interface, with a settings page and a live preview.\n- Logo, name, accent colour (presets or colour wheel), poster corners, scroll bars.\n- Top bar and side bar: choose what they show, libraries included, and in which order.\n- Home billboard, \"New\" label, back button, restart warning.\n- \"Only me\" mode to try the theme before turning it on for everyone.\n- Theme updates from the repository, automatic or by hand, with a way back.\n- Titles and summaries in the language of each device. Takes over the settings of the earlier languages plugin.",
         "targetAbi": "12.4.0.0",

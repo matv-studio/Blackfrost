@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -12,16 +13,19 @@ namespace Jellyfin.Plugin.Blackfrost.Theme;
 /// </summary>
 public sealed class IndexFilter : IStartupFilter
 {
-    private const string Tag = "<script src=\"../Blackfrost/boot.js\"></script>";
+    private const string Mark = "<script src=\"../Blackfrost/boot.js";
     private readonly ILogger<IndexFilter> _logger;
+    private readonly ThemeStore _store;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IndexFilter"/> class.
     /// </summary>
     /// <param name="logger">Logger.</param>
-    public IndexFilter(ILogger<IndexFilter> logger)
+    /// <param name="store">Theme store.</param>
+    public IndexFilter(ILogger<IndexFilter> logger, ThemeStore store)
     {
         _logger = logger;
+        _store = store;
     }
 
     /// <inheritdoc />
@@ -31,6 +35,19 @@ public sealed class IndexFilter : IStartupFilter
             app.Use(InvokeAsync);
             next(app);
         };
+
+    /// <summary>
+    /// Changes with the settings, the theme and the plugin. In the loader's address, because a proxy can tell browsers
+    /// to keep a .js file for hours whatever this server says (Cloudflare's Browser Cache TTL).
+    /// </summary>
+    /// <param name="store">Theme store.</param>
+    /// <returns>A short hash.</returns>
+    public static string BootVersion(ThemeStore store)
+    {
+        var cfg = Plugin.Instance!.Configuration;
+        var all = string.Join('\n', Plugin.Instance.Version, cfg.Mode, cfg.OwnerId, store.Current().Id, cfg.Settings, TimeZoneInfo.Local.Id);
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(all)))[..12];
+    }
 
     private static bool IsIndex(string? p)
         => p is not null && (p.EndsWith("/web/index.html", StringComparison.OrdinalIgnoreCase) || p.EndsWith("/web/", StringComparison.OrdinalIgnoreCase));
@@ -69,13 +86,13 @@ public sealed class IndexFilter : IStartupFilter
                 var html = Encoding.UTF8.GetString(bytes);
                 var at = html.IndexOf("<body", StringComparison.OrdinalIgnoreCase);
                 at = at < 0 ? -1 : html.IndexOf('>', at) + 1;   // first in the page: before other plugins' scripts
-                if (at > 0 && !html.Contains(Tag, StringComparison.Ordinal))
+                if (at > 0 && !html.Contains(Mark, StringComparison.Ordinal))
                 {
-                    bytes = Encoding.UTF8.GetBytes(html.Insert(at, Tag));
+                    bytes = Encoding.UTF8.GetBytes(html.Insert(at, Mark + "?v=" + BootVersion(_store) + "\"></script>"));
                     context.Response.Headers.Remove("ETag");
                     context.Response.Headers.Remove("Last-Modified");
                     context.Response.Headers.Remove("Accept-Ranges");
-                    context.Response.Headers.CacheControl = "no-cache";
+                    context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
                     context.Response.ContentLength = bytes.Length;
                 }
             }

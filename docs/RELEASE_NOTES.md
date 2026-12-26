@@ -1,11 +1,12 @@
-## Blackfrost 1.0.0
+## Blackfrost 1.0.1
 
-First release, for Jellyfin 12.4.
-
-- Dark theme for every client built on the web interface, with a settings page and a live preview.
-- Logo, name, accent colour (presets or colour wheel), poster corners, scroll bars.
-- Top bar and side bar: choose what they show, libraries included, and in which order.
-- Home billboard, "New" label, back button, restart warning.
-- "Only me" mode to try the theme before turning it on for everyone.
-- Theme updates from the repository, automatic or by hand, with a way back.
-- Titles and summaries in the language of each device. Takes over the settings of the earlier languages plugin.
+- Fixed: behind a proxy that keeps `.js` files in the browser (Cloudflare's Browser Cache TTL), new settings and theme versions could take hours to show. The loader's address now changes with them.
+- Built-in theme 1.0.4:
+  - The settings page loads again after a change to the theme, so it shows at once.
+  - Languages: search box for devices and users.
+  - Top bar: with more than four entries, Home and Favorites keep their icon only.
+  - Fixed: the poster corners setting is applied to wide cards too.
+  - Fixed: right after an update, the theme could spill over the dashboard when it was the first page opened.
+  - Logo: drop or paste an image (Jellyfin Desktop opens no file window). An image link is copied on the server, so it cannot expire.
+  - Fixed: the theme reports the display language of the device again.
+  - Preview: a long top bar is no longer cut.

@@ -23,3 +23,9 @@ Essai contre les carrés noirs de Qt WebEngine sur NVIDIA (QTBUG-129721, QTBUG-1
 
 ## D8 - Catalogue du plugin sur main (26/12/2026)
 `manifest.json` et les paquets (`packages/`) sont dans le dépôt, sur `main` : installation et mises à jour par le gestionnaire de plugins de Jellyfin, sans commande sur le serveur. Une version listée n'est jamais repaquetée. Contrepartie : le dépôt grossit d'environ 180 Ko par version.
+
+## D9 - L'adresse du chargeur change avec les réglages (26/12/2026)
+Cloudflare (Browser Cache TTL, 4 h) remplace le `no-cache` du serveur par `max-age=14400` sur les fichiers `.js` : le navigateur gardait `boot.js`, donc d'anciens réglages. index.html, lui, n'est jamais gardé : il porte maintenant `boot.js?v=<empreinte des réglages, du thème et du plugin>`.
+
+## D10 - Plus de quatre éléments en haut (26/12/2026)
+Accueil et Favoris passent en icône seule, avec leur nom au survol. La recherche compte dans les quatre, l'heure non (elle est hors de la barre).

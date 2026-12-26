@@ -14,12 +14,14 @@ URL = "http://localhost:8096"
 THEME = pathlib.Path(__file__).resolve().parent.parent / "theme"
 V = json.loads((THEME / "theme.json").read_text())["version"]
 bad = []
+notes = []   # refused requests, printed with a failure
 
 
 def ok(name, cond, info=""):
     print(("  ok   " if cond else "  FAIL ") + name + ("" if cond else "  " + str(info)))
     if not cond:
         bad.append(name)
+        print("       last refused requests:", notes[-6:])
 
 
 # ---- a stand-in for GitHub: /commit, then /<commit>/theme/<file>
@@ -59,7 +61,10 @@ def sign_in(p, user, layout="desktop", size=(1280, 900), dpr=1):
     c.add_init_script("localStorage.setItem('layout','%s')" % layout)
     g = c.new_page()
     g.errs = []
-    g.on("pageerror", lambda e: g.errs.append(str(e)[:200]))
+    # Jellyfin's own: it does not catch the refusal of its capabilities report (seen after a server restart)
+    own = lambda e: str(e) == "Response" and any("Sessions/Capabilities" in n for n in notes)
+    g.on("pageerror", lambda e: own(e) or g.errs.append(str(e)[:200]))
+    g.on("response", lambda r: r.status >= 400 and notes.append("%d %s" % (r.status, r.url[-100:])))
     g.goto(URL + "/web/index.html#/login")
     g.wait_for_timeout(5000)
     g.evaluate("()=>{var m=document.querySelector('.btnManual');if(m&&m.offsetParent)m.click()}")
@@ -92,7 +97,9 @@ def tab(g, t):
 
 def save(g):
     g.click('.bfs [data-act="save"]')
-    g.wait_for_timeout(1000)
+    g.wait_for_timeout(2500)   # the page loads again when what clients show has changed
+    g.wait_for_selector(".bfs", timeout=15000)
+    g.wait_for_timeout(1500)
 
 
 def shot(g, n):
@@ -120,7 +127,8 @@ with sync_playwright() as p:
     print("only me")
     g.click('.bfs [data-mode="me"]')
     save(g)
-    ok("saved", g.locator('.bfs [data-act="save"]').inner_text() == "Enregistré")
+    ok("saving loads the page again, with the theme", g.evaluate("()=>!!window.__bfBooted && performance.getEntriesByType('navigation')[0].type==='reload'") and g.locator(".bfs").count() == 1)
+    ok("saved", g.locator('.bfs [data-act="save"]').inner_text() == "Enregistré", g.locator('.bfs [data-act="save"]').inner_text())
     reload(g, 9000)
     ok("me: the admin has the theme", g.evaluate(themed), g.errs)
     ok("no script error", not g.errs, g.errs)
@@ -128,9 +136,30 @@ with sync_playwright() as p:
     ok("me: the other user has not", not g2.evaluate(themed))
     b2.close()
 
+    print("behind a proxy that keeps .js files for hours")
+    tag = "()=>fetch('index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>(t.match(/boot[.]js[?]v=[0-9a-f]+/)||[''])[0])"
+    v1 = g.evaluate(tag)
+    settings(g)
+    g.evaluate("()=>{var r=document.querySelector('.bfs [data-k=radius]');r.value=9;r.dispatchEvent(new Event('input',{bubbles:true}))}")
+    save(g)
+    v2 = g.evaluate(tag)
+    ok("a saved setting changes the loader's address", v1 and v2 and v1 != v2, (v1, v2))
+    ok("same settings, same address", g.evaluate(tag) == v2)
+
     print("settings reach the theme")
     settings(g)
-    ok("dashboard keeps Jellyfin's look", g.evaluate("()=>document.getElementById('blackfrost-css').disabled"))
+    ok("dashboard keeps Jellyfin's look", g.evaluate(VAR, "--bf-k") == "")
+    cdp = g.context.new_cdp_session(g)
+    cdp.send("Network.enable")
+    cdp.send("Network.setCacheDisabled", {"cacheDisabled": True})
+    g.reload()
+    g.wait_for_timeout(6000)
+    ok("dashboard opened first, nothing in the cache: Jellyfin's look", g.evaluate(VAR, "--bf-k") == "")
+    g.goto(URL + "/web/index.html#/home")
+    g.wait_for_timeout(4000)
+    ok("then Home: the theme", g.evaluate(VAR, "--bf-k") != "")
+    cdp.send("Network.setCacheDisabled", {"cacheDisabled": False})
+    settings(g)
     g.fill('.bfs [data-k="name"]', "Ciné <b>")
     ok("the caret stays in the field", g.evaluate("()=>document.activeElement.getAttribute('data-k')") == "name")
     g.click('.bfs [data-act="wheel"]')
@@ -163,11 +192,14 @@ with sync_playwright() as p:
     reload(g, 9000)
     ok("accent", g.evaluate(VAR, "--bf-accent") == "#123a8c" and g.evaluate(VAR, "--bf-accent-ink") == "#ffffff")
     ok("corners", g.evaluate(VAR, "--bf-r-card") == "4px")
+    round_ = "()=>[...new Set([...document.querySelectorAll('.homeSectionsContainer .card .cardScalable')].map(c=>(c.closest('.overflowBackdropCard')?'wide ':'tall ')+getComputedStyle(c).borderTopLeftRadius))].sort()"
+    ok("corners on tall and wide cards", g.evaluate(round_) == ["tall 4px", "wide 4.5px"], g.evaluate(round_))
     ok("scroll bars hidden", g.evaluate("()=>document.documentElement.classList.contains('bf-nobars')"))
     t = g.evaluate(tabs)
     ok("top bar: library shown, before Favorites, Home gone", t[0] == libs[movie] and t[1] == "Favoris" and "Accueil" not in t, t)
     r = g.evaluate(rail)
     ok("side bar order", r[1] == "Accueil" and r[-1] == "Menu", r)
+    ok("four or fewer: words kept", g.evaluate("()=>[...document.querySelectorAll('#bf-cap .bf-tab:not(.bf-tab-ic)')].length") == len(t) - 1, t)
     ok("no New label", g.locator("[data-bf-new]").count() == 0)
     ok("random title", g.evaluate("()=>document.querySelector('.bf-kick').textContent").lower() == "à découvrir", g.evaluate("()=>document.querySelector('.bf-kick').textContent"))
     g.click(".bf-rail .bf-slot:last-child")
@@ -186,6 +218,18 @@ with sync_playwright() as p:
     ok("no billboard: rows at the top", g.evaluate("()=>!document.querySelector('.bf-hero')||getComputedStyle(document.querySelector('.bf-hero')).display==='none'") and y < 320, y)
     shot(g, "6-sans-panneau")
     settings(g)
+    tab(g, "nav")
+    for i in range(g.locator('.bfs [data-bar^="top:"]').count()):
+        b1 = g.locator('.bfs [data-bar="top:%d"]' % i)
+        if b1.get_attribute("aria-checked") == "false":
+            b1.click()
+    ok("preview: more than four, icons only", g.evaluate("()=>[...document.querySelectorAll('.bfs .cap span')].filter(s=>s.querySelector('svg')).length") == 3)
+    shot(g, "3b-plus-de-quatre")
+    save(g)
+    reload(g, 8000)
+    many = g.evaluate("()=>[...document.querySelectorAll('#bf-cap .bf-tab-ic')].map(a=>a.title)")
+    ok("more than four: Home and Favorites as icons, named on hover", sorted(many) == ["Accueil", "Favoris", "Recherche"], many)
+    settings(g)
     for s in ("look", "nav", "home"):
         tab(g, s)
         g.click('.bfs [data-act="reset"]')
@@ -196,10 +240,42 @@ with sync_playwright() as p:
     g.click('.bfs [data-logo="image"]')
     png = SRC / "l.png"
     g.locator(".bfs .wheel, .bfs .dots").first.screenshot(path=str(png))
-    g.set_input_files(".bfs input[type=file]", str(png))
+    with g.expect_file_chooser() as fc:
+        g.click('.bfs [data-act="pick"]')
+    ok("the button opens the file window", True)
+    fc.value.set_files(str(png))
     g.wait_for_timeout(900)
     save(g)
     ok("logo served", g.evaluate("()=>fetch(ApiClient.getUrl('Blackfrost/logo')).then(r=>r.status+' '+r.headers.get('content-type'))") == "200 image/png")
+    import base64
+    drop = """b=>{var u=Uint8Array.from(atob(b),c=>c.charCodeAt(0)),d=new DataTransfer();d.items.add(new File([u],'l.png',{type:'image/png'}));
+      document.querySelector('.bfs .drop').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}))}"""
+    url = "()=>document.querySelector('.bfs .logos [data-logo=image] img').src"
+    u1 = g.evaluate(url)
+    g.evaluate(drop, base64.b64encode(png.read_bytes()).decode())
+    g.wait_for_timeout(900)
+    ok("an image dropped on the page", g.evaluate(url) != u1 and "/Blackfrost/logo?v=" in g.evaluate(url), g.evaluate(url))
+    g.route("https://images.example/**", lambda r: r.fulfill(status=200, content_type="image/png", headers={"access-control-allow-origin": "*"}, body=png.read_bytes()))
+    g.fill('.bfs [data-k="logoUrl"]', "https://images.example/logo.png?ex=1")
+    save(g)
+    saved = "()=>ApiClient.getJSON(ApiClient.getUrl('Blackfrost/Theme')).then(s=>s.settings.logoUrl)"
+    ok("a link is copied on the server", g.evaluate(saved).startswith("Blackfrost/logo?v="), g.evaluate(saved))
+    # a browser told to keep the loader for hours: the page's <script> gets an old one until it is asked again
+    kept = {"old": True, "asked": 0}
+
+    def loader(r):
+        if r.request.resource_type == "fetch":
+            kept["old"] = False
+            kept["asked"] += 1
+        body = r.fetch().text()
+        r.fulfill(content_type="text/javascript", body=body.replace('"name":"', '"name":"Old ', 1) if kept["old"] else body)
+
+    g.route("**/Blackfrost/boot.js*", loader)
+    g.reload()
+    g.wait_for_timeout(9000)
+    name = g.evaluate("()=>window.__bfBoot.cfg.name")
+    ok("an old loader is replaced when the page opens, once", kept["asked"] == 1 and not name.startswith("Old"), (kept, name))
+    g.unroute("**/Blackfrost/boot.js*")
     bad_logo = g.evaluate("()=>fetch(ApiClient.getUrl('Blackfrost/logo'),{method:'POST',headers:{Authorization:'MediaBrowser Token=\"'+ApiClient.accessToken()+'\"'},body:btoa('<html><script>1</script>')}).then(r=>r.status)")
     ok("not an image: refused", bad_logo == 400, bad_logo)
 
@@ -221,6 +297,8 @@ with sync_playwright() as p:
     if g.locator('.bfs [data-act="install"]').count():
         g.click('.bfs [data-act="install"]')
         g.wait_for_timeout(2500)
+    g.wait_for_selector(".bfs .box", timeout=15000)
+    g.wait_for_timeout(1500)
     ok("installed", "Thème 1.1.0" in g.inner_text(".bfs .box") and "À jour" in g.inner_text(".bfs .box"), g.inner_text(".bfs .box"))
     shot(g, "7-mise-a-jour")
     reload(g, 8000)
@@ -228,7 +306,9 @@ with sync_playwright() as p:
     settings(g)
     tab(g, "upd")
     g.locator(".bfs [data-use]").last.click()
-    g.wait_for_timeout(1200)
+    g.wait_for_timeout(2500)
+    g.wait_for_selector(".bfs .box", timeout=15000)
+    g.wait_for_timeout(1500)
     ok("back to the first version", "Thème " + V in g.inner_text(".bfs .box"))
     run = """k=>ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks')).then(t=>ApiClient.ajax({type:'POST',url:ApiClient.getUrl('ScheduledTasks/Running/'+t.find(x=>x.Key===k).Id)}))"""
     g.evaluate(run, "BlackfrostUpdateTheme")
@@ -245,7 +325,22 @@ with sync_playwright() as p:
     tab(g, "lang")
     g.wait_for_timeout(800)
     ok("devices listed", g.locator(".bfs [data-dev]").count() > 0)
+    n = "()=>[...document.querySelectorAll('.bfs .dev')].filter(r=>!r.hidden).length"
+    total = g.evaluate(n)
+    g.click('.bfs [data-act="find"]')
+    g.keyboard.type("CHRÔME " + OTHER)
+    ok("search: device and user, accents and capitals ignored", 0 < g.evaluate(n) < total, (g.evaluate(n), total))
     shot(g, "8-langues")
+    g.fill('.bfs [data-act="find"]', "zzz")
+    ok("search: nothing found is said", g.evaluate(n) == 0 and g.locator(".bfs .none").is_visible())
+    g.fill('.bfs [data-act="find"]', "")
+    ok("search: cleared", g.evaluate(n) == total)
+    g.evaluate("()=>{window.same=1}")
+    g.click('.bfs [data-sw="titles"]')
+    save(g)
+    ok("languages alone: no reload", g.evaluate("()=>window.same===1 && document.querySelector('.bfs [data-tab=lang]').getAttribute('aria-pressed')==='true'"))
+    g.click('.bfs [data-sw="titles"]')
+    save(g)
     mine = g.evaluate("()=>ApiClient.deviceId()")
     names = "()=>ApiClient.getItems(ApiClient.getCurrentUserId(),{Recursive:true,IncludeItemTypes:'Movie'}).then(r=>r.Items.map(i=>i.Name).join('|'))"
     g.select_option('.bfs [data-dev="%s"]' % mine, "none")
@@ -256,6 +351,8 @@ with sync_playwright() as p:
     ok("titles follow the device's language", a != g.evaluate(names), a)
     g.select_option('.bfs [data-dev="%s"]' % mine, "")
 
+    src_ = (THEME / "blackfrost.js").read_text()
+    ok("the theme reports the display language", "getUrl('Blackfrost/MyDevice'" in src_ and not any("MyDevice" in n for n in notes), [n for n in notes if "MyDevice" in n])
     print("whole server, other layouts, rights")
     g.click('.bfs [data-mode="all"]')
     save(g)

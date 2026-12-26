@@ -20,11 +20,11 @@
   // words follow the app's display language (<html lang>): French, else English
   var STR = {
     fr: { android: 'Installer l’app Android', ios: 'Installer l’app iPhone', desktop: 'Télécharger l’app', warn: 'Avertissement',
-          title: 'La lecture est meilleure dans l’application',
+          title: 'Le navigateur surcharge le serveur et cause des bugs de lecture',
           body: 'L’application Jellyfin lit plus de formats que le navigateur, sans conversion par le serveur.',
           close: 'Fermer', hide: 'Masquer jusqu’au prochain chargement' },
     en: { android: 'Install the Android app', ios: 'Install the iPhone app', desktop: 'Download the app', warn: 'Warning',
-          title: 'Playback is better in the app',
+          title: 'The browser overloads the server and causes playback bugs',
           body: 'The Jellyfin app plays more formats than the browser, with no conversion by the server.',
           close: 'Close', hide: 'Hide until the next load' }
   };
