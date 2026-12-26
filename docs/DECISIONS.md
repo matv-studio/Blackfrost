@@ -50,3 +50,13 @@ Jellyfin attend la fin de l'animation d'ouverture de `.videoPlayerContainer` pou
 
 ## D17 - Survol des menus (26/12/2026)
 Demande de l'utilisateur. La ligne survolée reste à 6 px des bords et son arrondi suit celui du menu : menus de Jellyfin, tri, vue, filtres.
+
+## D18 - Effets par défaut, plus rapides (26/12/2026)
+« Affichage sans effets » a enfin été essayé (1.0.7) : les carrés restent, et l'utilisateur les a aussi sur une RTX 4090. Les effets du thème ne sont donc pas en cause ; ils reviennent par défaut, l'option reste. Réglage renommé `calm` : l'ancien `flat: true`, enregistré sur le serveur, est ignoré. Durées divisées par 1,5 (demande : « 50 % plus rapide »), mouvements d'ambiance exclus.
+Cause probable, lue dans Qt 6.9 (`wgl_helper.cpp`) : l'image de Chromium est copiée (`CopyResource`) puis confiée à OpenGL sans attendre que la carte ait fini. Les captures montrent un mélange de l'ancienne et de la nouvelle image, par blocs de 16 px. Non prouvé : il faudrait une version de Qt modifiée.
+
+## D19 - Titre du panneau jusqu'à 65 % de la fenêtre (26/12/2026)
+Demande de l'utilisateur. Bord droit du titre à 65 % ; les deux derniers mots d'un long titre restent ensemble (`text-wrap: pretty` n'agit pas dans une boîte à lignes limitées).
+
+## D20 - « Effets réduits », avec le halo (26/12/2026)
+Demande de l'utilisateur. L'option ne sert plus à éviter les carrés noirs : elle change de nom, et le halo à la couleur d'accent (contour 1 px, demi-intensité) revient sur la carte survolée.

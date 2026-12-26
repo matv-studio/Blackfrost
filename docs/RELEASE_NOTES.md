@@ -1,3 +1,11 @@
+## Theme 1.0.8
+
+Theme only: installed from Blackfrost › Updates or at night, no new plugin version.
+
+- Animations are 50 % faster (hovers, menus, windows, pages).
+- "Display without effects" is now "Reduced effects", off by default (it does not help against the black squares of Jellyfin Desktop). The card under the pointer gets its backlight in the accent colour again.
+- Billboard: the title runs up to 65 % of the window before a new line.
+
 ## Theme 1.0.7
 
 Theme only: installed from Blackfrost › Updates or at night, no new plugin version.

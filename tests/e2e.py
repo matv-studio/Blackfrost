@@ -244,7 +244,9 @@ with sync_playwright() as p:
     # the title of the billboard: whole while there is room, clear of the top bar, cut only at the end
     title = """t=>{var h=document.querySelector('.bf-title');window.scrollTo(0,0);h.textContent=t;window.dispatchEvent(new Event('resize'));return new Promise(r=>setTimeout(()=>{
       var c=document.querySelector('.bf-cap').getBoundingClientRect(),b=h.getBoundingClientRect();r({cut:h.scrollHeight-h.clientHeight,lines:Math.round(h.clientHeight/parseFloat(getComputedStyle(h).lineHeight)),gap:Math.round(document.querySelector('.bf-hero-in').getBoundingClientRect().top-c.bottom)})},600))}"""
-    for name, text, whole in (("four lines", "Une très longue histoire du cinéma racontée par ses propres personnages en plusieurs actes", True), ("no room", "Un titre sans fin " * 40, False)):
+    wide = g.evaluate("""()=>{var h=document.querySelector('.bf-title');h.textContent='Un titre assez long pour remplir toute la ligne du panneau';var r=document.createRange();r.selectNodeContents(h);return [r.getBoundingClientRect().right/innerWidth,h.getBoundingClientRect().right/innerWidth]}""")
+    ok("billboard title: lines run up to 65 % of the window", 0.5 < wide[0] <= 0.652 and abs(wide[1] - 0.65) < 0.005, wide)
+    for name, text, whole in (("four lines", "Une très longue histoire du cinéma racontée par ses propres personnages en plusieurs actes, avec une fin heureuse", True), ("no room", "Un titre sans fin " * 40, False)):
         t = g.evaluate(title, text)
         ok("billboard title, " + name, t["gap"] >= 10 and t["lines"] >= 3 and (t["cut"] <= 1) == whole, t)
         shot(g, "5f-titre-" + ("entier" if whole else "coupe"))
@@ -263,9 +265,14 @@ with sync_playwright() as p:
     shot(g, "5-theme-regle")
     ok("no script error", not g.errs, g.errs)
 
-    print("Jellyfin Desktop: display without effects")
+    print("Jellyfin Desktop: reduced effects")
     # the name the app really gives (SystemComponent::getUserAgent), not a class set by the test
     b9, d = sign_in(p, ADMIN, ua="JellyfinDesktop/2.1.0-pre2 (Winnt; x86_64) Chrome/130.0.0.0")
+    ok("the effects are on by default, even where the former setting was saved", d.evaluate("()=>{localStorage.setItem('bf-prefs',JSON.stringify({flat:true}));return !document.documentElement.classList.contains('bf-flat')}"))
+    reload(d, 8000)
+    ok("and stay on", d.evaluate("()=>!document.documentElement.classList.contains('bf-flat')&&document.documentElement.classList.contains('bf-app')"))
+    d.evaluate("()=>localStorage.setItem('bf-prefs',JSON.stringify({calm:true}))")
+    reload(d, 8000)
     ok("recognised", d.evaluate("()=>['bf-flat','bf-app','bf-lite'].every(c=>document.documentElement.classList.contains(c))"), d.evaluate("()=>document.documentElement.className"))
     d.locator(".homeSectionsContainer .card:visible").last.scroll_into_view_if_needed()
     d.locator(".homeSectionsContainer .card:visible").last.hover()
@@ -275,14 +282,14 @@ with sync_playwright() as p:
       return {zoom:s.transform,dim:[...c.parentNode.children].filter(x=>getComputedStyle(x).opacity!=='1').length,slow:slow.slice(0,5),run:document.getAnimations().filter(a=>a.playState==='running').length}}""")
     ok("no zoom, no fade, nothing that lasts", fx["zoom"] == "none" and fx["dim"] == 0 and not fx["slow"] and fx["run"] == 0, fx)
     lit = d.evaluate("()=>{var i=document.createElement('i');i.style.color='var(--bf-accent)';document.body.appendChild(i);var a=getComputedStyle(i).color;i.remove();return [a,getComputedStyle(document.querySelector('.card:hover .cardScalable')).boxShadow]}")
-    ok("a 1 px line in the accent colour, no glow", lit[1] == lit[0] + " 0px 0px 0px 1px", lit)
+    ok("a 1 px line and a backlight in the accent colour", lit[0] + " 0px 0px 0px 1px" in lit[1] and lit[1].count(lit[0][4:-1]) == 3, lit)
     shot(d, "5e-sans-effets")
     d.evaluate(row)
     d.wait_for_timeout(500)
     r2 = d.evaluate(row)
     d.locator(".homeSectionsContainer .bf-sbs:visible").last.locator("button").nth(1).click(timeout=5000)
     d.wait_for_timeout(1000)
-    ok("the arrows work without effects", abs(d.evaluate(row)["x"] - r2["w"]) <= 1, (d.evaluate(row), r2))
+    ok("the arrows stay above the backlight's room", abs(d.evaluate(row)["x"] - r2["w"]) <= 1, (d.evaluate(row), r2))
     d.click(".bf-rail .bf-slot:last-child")
     d.wait_for_timeout(400)
     ok("the menu opens and closes", d.locator(".bf-panel:visible").count() == 1)
@@ -297,7 +304,7 @@ with sync_playwright() as p:
     d.mouse.click(640, 80)   # Jellyfin's own menus do not close with Escape, with or without the effects
     d.wait_for_timeout(700)
     ok("and closes", d.locator(".actionSheet:visible, .MuiMenu-paper:visible").count() == 0)
-    d.evaluate("()=>{localStorage.setItem('bf-prefs',JSON.stringify({flat:false}))}")
+    d.evaluate("()=>{localStorage.setItem('bf-prefs',JSON.stringify({calm:false}))}")
     reload(d, 8000)
     ok("off: the effects are back", d.evaluate("()=>!document.documentElement.classList.contains('bf-flat')"))
     ok("no script error in the app", not d.errs, d.errs)

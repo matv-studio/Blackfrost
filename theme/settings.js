@@ -16,7 +16,7 @@ window.BlackfrostSettings = function (root, st) {
   }
   var NAMES = FR ? { fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', pt: 'Portugais', nl: 'Néerlandais', pl: 'Polonais', sv: 'Suédois', da: 'Danois', no: 'Norvégien', fi: 'Finnois', tr: 'Turc', ru: 'Russe', ar: 'Arabe', ja: 'Japonais', ko: 'Coréen', zh: 'Chinois' }
     : { fr: 'French', en: 'English', es: 'Spanish', de: 'German', it: 'Italian', pt: 'Portuguese', nl: 'Dutch', pl: 'Polish', sv: 'Swedish', da: 'Danish', no: 'Norwegian', fi: 'Finnish', tr: 'Turkish', ru: 'Russian', ar: 'Arabic', ja: 'Japanese', ko: 'Korean', zh: 'Chinese' };
-  var DEF = { logo: 'frost', logoUrl: '', name: 'Blackfrost', accent: '#f5f5f4', radius: 16, play: 'corner', bars: true, flat: true, top: [], side: [], hero: true, featured: 'resume', badge: true, back: true, warn: false, warnAt: '04:30', note: false, noteText: '' };
+  var DEF = { logo: 'frost', logoUrl: '', name: 'Blackfrost', accent: '#f5f5f4', radius: 16, play: 'corner', bars: true, calm: false, top: [], side: [], hero: true, featured: 'resume', badge: true, back: true, warn: false, warnAt: '04:30', note: false, noteText: '' };
   var ACCENTS = [['#f5f5f4', L('Givre', 'Frost')], ['#7cc7f2', L('Glace', 'Ice')], ['#ff6b6b', L('Rouge', 'Red')], ['#f0b429', L('Ambre', 'Amber')], ['#b79cff', L('Violet', 'Violet')]];
   var ICON = { home: 'M3 11l9-8 9 8M5 9.5V21h14V9.5', movies: 'M3 5h18v14H3zM8 5v14M16 5v14M3 12h18', tvshows: 'M3 7h18v12H3zM8 3l4 4 4-4', boxsets: 'M4 8h16v12H4zM6 4h12', lib: 'M3 6h7l2 2h9v11H3z', fav: 'M12 20C5 15 3 12 3 8.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.8C21 12 19 15 12 20z', search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l5 5', dash: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', menu: 'M4 6h16M4 12h16M4 18h16' };
   var FROST = 'M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17M9 4l3 3 3-3M9 20l3-3 3 3M3.5 10.6l4.1-1.1-1.1-4.1M20.5 13.4l-4.1 1.1 1.1 4.1M20.5 10.6l-4.1-1.1 1.1-4.1M3.5 13.4l4.1 1.1-1.1 4.1';
@@ -82,7 +82,7 @@ window.BlackfrostSettings = function (root, st) {
     h += '</div>' + field(L('Arrondi des affiches', 'Poster corners'), '<output>' + C.radius + ' px</output><input type="range" min="0" max="28" data-k="radius" value="' + C.radius + '">');
     h += field(L('Bouton lecture des affiches', 'Play button on posters'), '<select data-k="play">' + opts([['corner', L('En bas à gauche, réduit', 'Bottom left, small')], ['center', L('Au centre', 'In the centre')]], C.play) + '</select>');
     return h + '<div>' + sw('bars', C.bars, L('Barres de défilement', 'Scroll bars'), L('Masquées, elles laissent place à des flèches à droite du titre de chaque rangée. Chacun peut choisir pour son appareil dans Paramètres › Affichage', 'Hidden, they give way to arrows at the right of each row’s title. Everyone can choose for their device in Settings › Display')) +
-      sw('flat', C.flat, L('Affichage sans effets', 'Display without effects'), L('Jellyfin Desktop seulement : ni zoom ni fondu sur les cartes et les menus, contre les carrés noirs', 'Jellyfin Desktop only: no zoom, no fade on cards and menus, against the black squares')) + '</div>';
+      sw('calm', C.calm, L('Effets réduits', 'Reduced effects'), L('Jellyfin Desktop seulement : ni zoom ni fondu sur les cartes et les menus', 'Jellyfin Desktop only: no zoom, no fade on cards and menus')) + '</div>';
   }
   function nav() {
     return [['top', L('Barre du haut', 'Top bar')], ['side', L('Barre latérale', 'Side bar')]].map(function (b) {
@@ -238,7 +238,7 @@ window.BlackfrostSettings = function (root, st) {
     if (k === 'check' || k === 'install') { S.busy = true; paint(); return api('POST', 'Blackfrost/Theme/Update?install=' + (k === 'install')).then(function (r) { S.busy = false; fresh(r); shown(); }, function () { S.busy = false; fail(); paint(); }); }
     if (k === 'run') return ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks')).then(function (ts) { var t2 = ts.filter(function (x) { return x.Key === 'BlackfrostTranslate'; })[0]; return t2 && api('POST', 'ScheduledTasks/Running/' + t2.Id); }).then(function () { S.ran = true; paint(); }, fail);
     if (k === 'reset') {
-      ({ look: ['logo', 'logoUrl', 'name', 'accent', 'radius', 'play', 'bars', 'flat'], nav: ['top', 'side'], home: ['hero', 'featured', 'badge', 'back', 'warn', 'warnAt', 'note', 'noteText'] })[S.tab].forEach(function (x) { C[x] = DEF[x]; });
+      ({ look: ['logo', 'logoUrl', 'name', 'accent', 'radius', 'play', 'bars', 'calm'], nav: ['top', 'side'], home: ['hero', 'featured', 'badge', 'back', 'warn', 'warnAt', 'note', 'noteText'] })[S.tab].forEach(function (x) { C[x] = DEF[x]; });
       S.wheel = false; return change();
     }
     if (k === 'save') {

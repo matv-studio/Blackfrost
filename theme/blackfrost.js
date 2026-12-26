@@ -39,7 +39,7 @@
       prevPage: 'Page précédente', nextPage: 'Page suivante', options: 'Options', nav: 'Navigation',
       continueW: 'Continuer de regarder', nextUp: 'À suivre', all: 'All', prev: 'Précédent', next: 'Suivant',
       theme: 'Thème', optBars: 'Barres de défilement', optBarsH: 'Sinon, des flèches en haut à droite de chaque rangée.',
-      optFlat: 'Affichage sans effets', optFlatH: 'Application de bureau : ni zoom ni fondu, contre les carrés noirs.',
+      optFlat: 'Effets réduits', optFlatH: 'Application de bureau : ni zoom ni fondu.',
       back: 'Retour', rbSoon: 'Redémarrage du serveur', rbBack: 'Retour en ligne d’ici 5 à 10 min'
     },
     en: {
@@ -54,7 +54,7 @@
       prevPage: 'Previous page', nextPage: 'Next page', options: 'Options', nav: 'Navigation',
       continueW: 'Continue watching', nextUp: 'Next up', all: 'All', prev: 'Previous', next: 'Next',
       theme: 'Theme', optBars: 'Scroll bars', optBarsH: 'Otherwise, arrows at the top right of each row.',
-      optFlat: 'Display without effects', optFlatH: 'Desktop app: no zoom, no fade, against the black squares.',
+      optFlat: 'Reduced effects', optFlatH: 'Desktop app: no zoom, no fade.',
       back: 'Back', rbSoon: 'Server restarting', rbBack: 'Back online within 5 to 10 min'
     }
   };
@@ -95,10 +95,11 @@
   bfLite();
 
   /* ---------- the theme's own settings, kept on this device (Settings → Display → Theme) ----------
-     bars: scroll bars shown (off: ‹ › on the rows); flat: no zoom, fade or veil, desktop app only */
+     bars: scroll bars shown (off: ‹ › on the rows); calm: no zoom, fade or veil, desktop app only (was "flat", on by default:
+     a new name, so that the value saved then does not turn it on) */
   // it says "JellyfinDesktop/2.1.0 (Winnt; x86_64) Chrome/130.0.0.0": in one word, and no QtWebEngine
   var DESK_APP = !!window.jmpInfo || /QtWebEngine|Jellyfin ?(?:Media ?Player|Desktop)/i.test(navigator.userAgent || '');
-  function prefs() { var p = {}; try { p = JSON.parse(localStorage.getItem('bf-prefs')) || {}; } catch (x) {} return { bars: p.bars == null ? CFG.bars !== false : p.bars, flat: p.flat == null ? CFG.flat !== false : p.flat }; }
+  function prefs() { var p = {}; try { p = JSON.parse(localStorage.getItem('bf-prefs')) || {}; } catch (x) {} return { bars: p.bars == null ? CFG.bars !== false : p.bars, calm: p.calm == null ? CFG.calm === true : p.calm }; }
   function setPref(k, v) {
     var p = {}; try { p = JSON.parse(localStorage.getItem('bf-prefs')) || {}; } catch (x) {}
     p[k] = !!v;   // only what was chosen on this device: the rest follows the plugin page
@@ -107,7 +108,7 @@
   }
   function applyPrefs() {
     var p = prefs(), pc = !H.classList.contains('layout-tv') && !H.classList.contains('layout-mobile');
-    [['bf-nobars', !p.bars && pc], ['bf-flat', p.flat && DESK_APP]].forEach(function (c) {
+    [['bf-nobars', !p.bars && pc], ['bf-flat', p.calm && DESK_APP]].forEach(function (c) {
       if (H.classList.contains(c[0]) !== c[1]) H.classList.toggle(c[0], c[1]);
     });
   }
@@ -175,8 +176,8 @@
     var row0 = src.querySelector('input[type="checkbox"]').closest('.MuiFormControl-root'), box = src.cloneNode(false), h = src.querySelector('h2').cloneNode(true);
     if (!row0) return;
     box.classList.add('bf-prefs'); h.textContent = T('theme'); box.appendChild(h);
-    [['bars', 'optBars'], ['flat', 'optFlat']].forEach(function (o) {
-      if (o[0] === 'flat' && !DESK_APP) return;
+    [['bars', 'optBars'], ['calm', 'optFlat']].forEach(function (o) {
+      if (o[0] === 'calm' && !DESK_APP) return;
       var r = row0.cloneNode(true), inp = r.querySelector('input'), help = r.querySelector('.MuiFormHelperText-root'), path = r.querySelector('svg path'), lab = r.querySelector('label');
       inp.removeAttribute('name'); inp.id = 'bf-pref-' + o[0]; inp.checked = prefs()[o[0]];
       r.querySelector('.MuiFormControlLabel-label').textContent = T(o[1]);
@@ -1113,7 +1114,11 @@
 
     var sec = card && card.closest('.verticalSection'), st = sec && sec.querySelector('.sectionTitle');
     hero.querySelector('.bf-kick').textContent = kick || (st ? st.textContent.replace(/\s+/g, ' ').trim() : '');
-    hero.querySelector('.bf-title').textContent = it.SeriesName || it.Name;
+    // the last two words of a long title stay together: no lone word on the last line
+    hero.querySelector('.bf-title').textContent = (it.SeriesName || it.Name || '').replace(/^(\S+\s+\S+\s+.*\S)\s+(\S+)$/, function (m, a, b) {
+      var w = a.split(/\s+/).pop();
+      return w.length + b.length < 22 ? a + '\u00a0' + b : m;
+    });
     var m = [];
     if (it.Type === 'Episode') m.push('<span class="bf-ep">S' + (it.ParentIndexNumber || 0) + ' · E' + (it.IndexNumber || 0) + ' — ' + esc(it.Name) + '</span>');
     if (it.ProductionYear) m.push('<span>' + it.ProductionYear + '</span>');

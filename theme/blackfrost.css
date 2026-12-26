@@ -30,9 +30,9 @@
   --bf-pill: 999px;
   --bf-font: "SF Pro Text","Segoe UI Variable Text","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
   --bf-display: "SF Pro Display","Segoe UI Variable Display","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
-  --bf-t-fast: 140ms;
-  --bf-t: 220ms;
-  --bf-t-slow: 420ms;
+  --bf-t-fast: 95ms;
+  --bf-t: 145ms;
+  --bf-t-slow: 280ms;
   --bf-ease: cubic-bezier(.16,1,.3,1);
   --bf-pop: cubic-bezier(.34,1.56,.64,1);
   /* fluid unit: 0.85px on laptops, ≈1px at 1840×1120, grows with the screen (WQHD ≈ 1.16–1.29), capped at 1.5 */
@@ -770,10 +770,10 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   }
   .bf-slot[data-d="0"] .bf-rb { transform: none; opacity: 1; color: var(--bf-paper); }
   .bf-slot[data-d="0"] .bf-rb .bf-ic { transform: scale(1.12); }
-  .bf-slot[data-d="1"] .bf-rb { opacity: .7; transition-delay: 30ms; }
-  .bf-slot[data-d="2"] .bf-rb { opacity: .45; transition-delay: 60ms; }
-  .bf-slot[data-d="3"] .bf-rb { opacity: .3; transition-delay: 90ms; }
-  .bf-slot[data-d="4"] .bf-rb { transition-delay: 120ms; }
+  .bf-slot[data-d="1"] .bf-rb { opacity: .7; transition-delay: 20ms; }
+  .bf-slot[data-d="2"] .bf-rb { opacity: .45; transition-delay: 40ms; }
+  .bf-slot[data-d="3"] .bf-rb { opacity: .3; transition-delay: 60ms; }
+  .bf-slot[data-d="4"] .bf-rb { transition-delay: 80ms; }
   /* Recherche: always fully lit */
   .bf-slot.bf-keep .bf-rb { opacity: 1; transition-delay: 0ms; }
   .bf-slot:hover .bf-rb .bf-ic { transform: scale(1.18); }
@@ -906,7 +906,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
     position: absolute; top: 0; left: 0; right: 0; bottom: 0;
     background: center 25% / cover no-repeat;
     opacity: 0;
-    transition: opacity .7s var(--bf-ease);
+    transition: opacity 465ms var(--bf-ease);
     animation: bf-drift 32s cubic-bezier(.65,0,.35,1) infinite alternate;
     transform-origin: 68% 52%;
   }
@@ -934,11 +934,11 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   }
   .bf-hero.ready .bf-hero-in { opacity: calc(1 - var(--bf-fade, 0) * 1.6); }
   .bf-hero-in { z-index: 1; }
-  .bf-hero-in.swap > * { animation: bf-rise .6s var(--bf-ease) backwards; }
-  .bf-hero-in.swap > :nth-child(2) { animation-delay: 40ms; }
-  .bf-hero-in.swap > :nth-child(3) { animation-delay: 80ms; }
-  .bf-hero-in.swap > :nth-child(4) { animation-delay: 120ms; }
-  .bf-hero-in.swap > :nth-child(5) { animation-delay: 160ms; }
+  .bf-hero-in.swap > * { animation: bf-rise 400ms var(--bf-ease) backwards; }
+  .bf-hero-in.swap > :nth-child(2) { animation-delay: 25ms; }
+  .bf-hero-in.swap > :nth-child(3) { animation-delay: 55ms; }
+  .bf-hero-in.swap > :nth-child(4) { animation-delay: 80ms; }
+  .bf-hero-in.swap > :nth-child(5) { animation-delay: 105ms; }
   .bf-kick {
     display: flex; align-items: center; gap: calc(12 * var(--bf-k)); margin: 0;
     font-size: calc(11.5 * var(--bf-k)); font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
@@ -950,6 +950,8 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   }
   .bf-title {
     margin: 0;
+    /* its lines run up to 65 % of the window, wider than the facts and buttons below */
+    width: calc(65vw - var(--bf-hero-left)); max-width: none;
     /* line-clamp clips at the line box: a tall enough line keeps the descenders (g, y, p),
        and no bottom padding, or the top of a clipped 3rd line would show in it */
     font: 800 calc(96 * var(--bf-k))/1.14 var(--bf-display);
@@ -1042,8 +1044,8 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   .bf-sx .bf-chips { justify-content: center; }
   .bf-sx.q { max-width: none; margin: calc(18 * var(--bf-k)) 0 0; padding: 0 var(--bf-edge); text-align: left; }
   .bf-sx:empty { display: none; }
-  .bf-sx-block { margin: 0 0 calc(26 * var(--bf-k)); animation: bf-rise .5s var(--bf-ease) backwards; }
-  .bf-sx-block + .bf-sx-block { animation-delay: 60ms; }
+  .bf-sx-block { margin: 0 0 calc(26 * var(--bf-k)); animation: bf-rise 335ms var(--bf-ease) backwards; }
+  .bf-sx-block + .bf-sx-block { animation-delay: 40ms; }
   .bf-sx-h { margin: 0 0 calc(12 * var(--bf-k)); font: 700 calc(11 * var(--bf-k))/1 var(--bf-font); letter-spacing: .2em; text-transform: uppercase; color: var(--bf-fog); }
   .bf-chips { display: flex; flex-wrap: wrap; gap: calc(8 * var(--bf-k)); }
   .bf-chip, .bf-chip-recent a {
@@ -1086,7 +1088,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   .bf-sx-tabs button.on { background: var(--bf-accent); color: var(--bf-accent-ink); font-weight: 600; }
 
   /* --- details: technical facts + season switcher --- */
-  .layout-desktop #itemDetailPage .detailSection > .bf-tech { grid-column: 2; grid-row: 2; margin-top: calc(4 * var(--bf-k)); animation: bf-rise .5s var(--bf-ease) backwards; }
+  .layout-desktop #itemDetailPage .detailSection > .bf-tech { grid-column: 2; grid-row: 2; margin-top: calc(4 * var(--bf-k)); animation: bf-rise 335ms var(--bf-ease) backwards; }
   .bf-tech-r { display: grid; grid-template-columns: calc(110 * var(--bf-k)) 1fr; gap: calc(16 * var(--bf-k)); padding: calc(10 * var(--bf-k)) 0; border-bottom: 1px solid var(--bf-hair); font-size: calc(14 * var(--bf-k)); color: var(--bf-paper); }
   .bf-tech-k { color: var(--bf-fog); font-size: calc(11.5 * var(--bf-k)); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding-top: 2px; }
   .bf-tech-v { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6 * var(--bf-k)) calc(10 * var(--bf-k)); }
@@ -1390,7 +1392,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
     grid-template-columns: repeat(auto-fill, minmax(calc(176 * var(--bf-k)), 1fr));
     grid-gap: calc(30 * var(--bf-k)) calc(20 * var(--bf-k));   /* grid gaps work in the desktop app (only flex gap is missing) */
   }
-  .layout-desktop .bf-fv-card { display: block; text-decoration: none !important; color: var(--bf-paper); animation: bf-rise .5s var(--bf-ease) backwards; }
+  .layout-desktop .bf-fv-card { display: block; text-decoration: none !important; color: var(--bf-paper); animation: bf-rise 335ms var(--bf-ease) backwards; }
   .layout-desktop .bf-fv-img {
     position: relative;
     top: 0;
@@ -1402,7 +1404,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
     background: var(--bf-ink-3);
     box-shadow: inset 0 0 0 1px var(--bf-hair), 0 0 0 rgba(0,0,0,0);
     transform: none;
-    transition: transform .45s cubic-bezier(.2,.7,.3,1), box-shadow .45s cubic-bezier(.2,.7,.3,1);
+    transition: transform 300ms cubic-bezier(.2,.7,.3,1), box-shadow 300ms cubic-bezier(.2,.7,.3,1);
   }
   .layout-desktop .bf-fv-img img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; clip-path: inset(0 round var(--bf-r-card)); }
   .layout-desktop .bf-fv-link { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: inherit; }
@@ -1413,7 +1415,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
     pointer-events: none;
     opacity: 0;
     clip-path: inset(0 round calc(var(--bf-r-card) + 1px));
-    transition: opacity .45s ease;
+    transition: opacity 300ms ease;
     background:
       linear-gradient(180deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 26%),
       linear-gradient(0deg, rgba(10,10,11,.82) 0%, rgba(10,10,11,.55) 22%, rgba(10,10,11,.18) 52%, rgba(10,10,11,0) 78%);
@@ -1450,7 +1452,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   .layout-desktop .bf-fv-card:hover .bf-fv-img {
     transform: translateZ(0) scale(1.06);
     box-shadow: inset 0 0 0 1px var(--bf-hair-2), 0 calc(28 * var(--bf-k)) calc(48 * var(--bf-k)) calc(-14 * var(--bf-k)) rgba(0,0,0,.92);
-    transition-duration: .55s;
+    transition-duration: 365ms;
     transition-timing-function: cubic-bezier(.16,1,.3,1);
   }
   .layout-desktop .bf-fv-card b { display: block; margin-top: calc(12 * var(--bf-k)); font: 600 calc(14 * var(--bf-k))/1.3 var(--bf-font); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1529,7 +1531,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   .layout-desktop .card .cardScalable {
     position: relative;
     transform: none;   /* no GPU layer per card at rest (hundreds in a library grid); only the hovered one */
-    transition: transform .45s cubic-bezier(.2,.7,.3,1), box-shadow .45s cubic-bezier(.2,.7,.3,1);
+    transition: transform 300ms cubic-bezier(.2,.7,.3,1), box-shadow 300ms cubic-bezier(.2,.7,.3,1);
     box-shadow: inset 0 0 0 1px var(--bf-hair), 0 0 0 rgba(0,0,0,0);
   }
   .layout-desktop .card .cardScalable > .cardImageContainer,
@@ -1544,11 +1546,11 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   .layout-desktop .card-hoverable:hover .cardScalable {
     transform: translateZ(0) scale(1.06);
     box-shadow: inset 0 0 0 1px var(--bf-hair-2), 0 calc(26 * var(--bf-k)) calc(46 * var(--bf-k)) calc(-16 * var(--bf-k)) rgba(0,0,0,.92);
-    transition-duration: .5s;
+    transition-duration: 335ms;
     transition-timing-function: cubic-bezier(.16,1,.3,1);
   }
   /* title under the card brightens with it */
-  .layout-desktop .card .cardText { transition: color .4s ease; }
+  .layout-desktop .card .cardText { transition: color 265ms ease; }
   .layout-desktop .card-hoverable:hover .cardText-first { color: #fff; }
   .layout-desktop .card-hoverable:hover .cardText-secondary { color: var(--bf-paper-2); }
 }
@@ -1559,10 +1561,10 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
 /* the row's hover room (its padding) is not hoverable: only a card under the pointer dims the others */
 .layout-desktop .emby-scroller > .scrollSlider { pointer-events: none; }
 .layout-desktop .emby-scroller > .scrollSlider > * { pointer-events: auto; }
-.layout-desktop .scrollSlider > .card { transition: opacity .45s ease-out; }
+.layout-desktop .scrollSlider > .card { transition: opacity 300ms ease-out; }
 .layout-desktop .scrollSlider:hover > .card:not(:hover) {
   opacity: .55;
-  transition: opacity 1.1s cubic-bezier(.33,0,.2,1) .06s;
+  transition: opacity 735ms cubic-bezier(.33,0,.2,1) 40ms;
 }
 
 /* hover overlay */
@@ -1570,7 +1572,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   background:
     linear-gradient(180deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 26%),
     linear-gradient(0deg, rgba(10,10,11,.82) 0%, rgba(10,10,11,.55) 22%, rgba(10,10,11,.18) 52%, rgba(10,10,11,0) 78%) !important;
-  transition: opacity .45s ease !important;
+  transition: opacity 300ms ease !important;
 }
 /* Continue Watching / Next Up: a dark corner under the selection box (top left) instead of the light sheen,
    so the see-through box reads on a bright picture like the buttons do on the bottom shade */
@@ -1771,7 +1773,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
     height: auto !important;
     margin: 0 !important;
     padding: 0 var(--bf-edge) !important;
-    animation: bf-rise .7s var(--bf-ease) backwards;
+    animation: bf-rise 465ms var(--bf-ease) backwards;
   }
   .layout-desktop #itemDetailPage .infoWrapper { width: 100%; max-width: calc(900 * var(--bf-k)); padding: 0 !important; }
   .layout-desktop #itemDetailPage .nameContainer { display: flex; flex-direction: column-reverse; gap: calc(10 * var(--bf-k)); margin: 0 0 calc(14 * var(--bf-k)); }
@@ -1865,7 +1867,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
     margin: calc(26 * var(--bf-k)) 0 0 !important;
     padding: 0 !important;
     width: auto !important;
-    animation: bf-rise .7s .08s var(--bf-ease) backwards;
+    animation: bf-rise 465ms 55ms var(--bf-ease) backwards;
   }
   .layout-desktop #itemDetailPage .detailSection > * { grid-column: 1 / -1; }
   .layout-desktop #itemDetailPage .detailSection > .detailSectionContent { grid-column: 1; grid-row: 1 / span 2; }   /* spans the facts + tech rows so the right column stays packed */
@@ -2003,7 +2005,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
     display: block !important;
     grid-column: 1; grid-row: 1 / span 3;
     position: static; width: auto !important; margin: 0 !important; padding: 0 !important;
-    animation: bf-rise .7s var(--bf-ease) backwards;
+    animation: bf-rise 465ms var(--bf-ease) backwards;
   }
   .layout-desktop #itemDetailPage[data-bf-type="Person"] .detailPagePrimaryContainer > .detailImageContainer .card { width: 100% !important; margin: 0 !important; }
   .layout-desktop #itemDetailPage[data-bf-type="Person"] .detailPagePrimaryContainer > .detailImageContainer .cardScalable {
@@ -2182,7 +2184,7 @@ html.bf-playing header.MuiAppBar-root::after { content: none !important; }
   font-weight: 650 !important;
   letter-spacing: -.005em;
   transition: background var(--bf-t) var(--bf-ease), color var(--bf-t) var(--bf-ease), transform var(--bf-t) var(--bf-pop) !important;
-  animation: bf-skip-in .5s var(--bf-ease) backwards;
+  animation: bf-skip-in 335ms var(--bf-ease) backwards;
 }
 .skip-button-container .skip-button .material-icons {
   margin-left: calc(10 * var(--bf-k));
@@ -2233,7 +2235,7 @@ html:not(.bf-pep) #popupPreviewButton, html:not(.bf-pep) #previewPopup { display
      blocks. And it fades in instead of zooming in (a zoom re-draws the panel at every scale: blurry blocks) */
   padding: calc(10 * var(--bf-k)) !important;
   overflow: visible !important;
-  animation: bf-pep-in .18s ease-out both !important;
+  animation: bf-pep-in 120ms ease-out both !important;
 }
 @keyframes bf-pep-in { from { opacity: 0; } to { opacity: 1; } }
 /* the thumbnails appear without a fade (each fade is a layer of its own while it runs) */
@@ -2332,7 +2334,7 @@ html:not(.bf-pep) #popupPreviewButton, html:not(.bf-pep) #previewPopup { display
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   box-shadow: inset 0 0 0 1px var(--bf-hair-2), 0 40px 120px rgba(0,0,0,.6);
-  animation: bf-rise .6s var(--bf-ease) backwards;
+  animation: bf-rise 400ms var(--bf-ease) backwards;
 }
 #loginPage .manualLoginForm,
 #loginPage .visualLoginForm { width: 100%; max-width: none; margin: 0 !important; }
@@ -2503,6 +2505,9 @@ html[data-theme="dark"] .MuiPopover-paper > .MuiAccordion-root .MuiAccordionSumm
 }
 /* the highlight of a row stays clear of the menu's edges, its corners follow the menu's (20 − 6) */
 .actionSheetMenuItem { border-radius: calc(14 * var(--bf-k)) !important; }
+/* Jellyfin's own windows and menus at the pace of the theme */
+.dialog { animation-duration: 120ms !important; }
+.MuiPopover-paper, .MuiDialog-container, .MuiBackdrop-root { transition-duration: 140ms !important; }
 .actionSheet:not(#previewPopup) .actionSheetContent { padding: calc(6 * var(--bf-k)) 0 !important; }
 .actionSheet:not(#previewPopup) .actionSheetScroller { padding: 0 calc(6 * var(--bf-k)) !important; box-sizing: border-box; }
 .mdl-spinner__layer { border-color: var(--bf-paper) !important; }
@@ -2536,13 +2541,13 @@ header.MuiAppBar-root img[src*="icon-transparent"] { content: var(--bf-logo); ob
   /* rows rise in, one after another (script mode only: the CSS-only billboard needs no transform here) */
   .layout-desktop.bf-js #homeTab .homeSectionsContainer > .verticalSection:not(.hide),
   .layout-desktop.bf-js #homeTab .homeSectionsContainer > div > .verticalSection {
-    animation: bf-rise .7s var(--bf-ease) backwards;
+    animation: bf-rise 465ms var(--bf-ease) backwards;
   }
   .layout-desktop.bf-js #homeTab .homeSectionsContainer > :nth-child(3) .verticalSection,
-  .layout-desktop.bf-js #homeTab .homeSectionsContainer > [data-bf-sec="nextup"] { animation-delay: 80ms; }
-  .layout-desktop.bf-js #homeTab .homeSectionsContainer > [data-bf-sec="latest"] > :nth-child(2) { animation-delay: 140ms; }
-  .layout-desktop.bf-js #homeTab .homeSectionsContainer > [data-bf-sec="latest"] > :nth-child(3) { animation-delay: 200ms; }
-  .layout-desktop.bf-js #homeTab .homeSectionsContainer > [data-bf-sec="latest"] > :nth-child(n+4) { animation-delay: 260ms; }
+  .layout-desktop.bf-js #homeTab .homeSectionsContainer > [data-bf-sec="nextup"] { animation-delay: 55ms; }
+  .layout-desktop.bf-js #homeTab .homeSectionsContainer > [data-bf-sec="latest"] > :nth-child(2) { animation-delay: 95ms; }
+  .layout-desktop.bf-js #homeTab .homeSectionsContainer > [data-bf-sec="latest"] > :nth-child(3) { animation-delay: 135ms; }
+  .layout-desktop.bf-js #homeTab .homeSectionsContainer > [data-bf-sec="latest"] > :nth-child(n+4) { animation-delay: 175ms; }
 }
 
 
@@ -2846,7 +2851,7 @@ html.layout-mobile[data-theme="dark"] header.MuiAppBar-root::before { display: n
   /* edge to edge, the picture melts into the page at the bottom, like the desktop billboard */
   margin: -48px 0 10px; height: calc(min(122vw, 580px) + 48px); border-radius: 0;
   background: var(--bf-ink-1); box-shadow: none;
-  animation: bf-rise .6s var(--bf-ease) backwards;
+  animation: bf-rise 400ms var(--bf-ease) backwards;
 }
 .layout-mobile #bf-mhero .bf-mh-img { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: 62% center / cover no-repeat; }
 .layout-mobile #bf-mhero::after {
@@ -3177,19 +3182,19 @@ html.bf-sortauto .dialogContainer, html.bf-sortauto .dialogBackdrop { opacity: 0
     position: relative; flex: 1 1 0; min-width: 0; height: 58px; display: flex; align-items: center; justify-content: center;
     color: var(--bf-paper) !important; text-decoration: none !important; -webkit-touch-callout: none; outline: none;
   }
-  .bf-pn-s .bf-ic { width: 22px; height: 22px; stroke-width: 1.7; transition: opacity .2s var(--bf-ease), transform .2s var(--bf-ease); }
+  .bf-pn-s .bf-ic { width: 22px; height: 22px; stroke-width: 1.7; transition: opacity 135ms var(--bf-ease), transform 135ms var(--bf-ease); }
   .bf-pn-s[data-d="1"] .bf-ic { opacity: .6; }
   .bf-pn-s[data-d="2"] .bf-ic { opacity: .42; }
   .bf-pn-s[data-d="3"] .bf-ic { opacity: .3; }
   .bf-pn-s > b {
     position: absolute; top: 38px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%);
-    font: 600 10px/12px var(--bf-font); letter-spacing: .01em; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s var(--bf-ease);
+    font: 600 10px/12px var(--bf-font); letter-spacing: .01em; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 135ms var(--bf-ease);
   }
   .bf-pn-s.on .bf-ic { -webkit-transform: translateY(-6px); transform: translateY(-6px); }
   .bf-pn-s.on > b { opacity: 1; }
   .bf-pn-s.on::after {
     content: ""; position: absolute; bottom: 8px; left: 50%; width: 14px; height: 3px; margin-left: -7px; border-radius: 2px;
-    background: var(--bf-accent); opacity: 0; transition: opacity .2s var(--bf-ease);
+    background: var(--bf-accent); opacity: 0; transition: opacity 135ms var(--bf-ease);
   }
   .bf-pn-touch .bf-pn-s.on .bf-ic { -webkit-transform: none; transform: none; }
   .bf-pn-touch .bf-pn-s.on > b { opacity: 0; }
@@ -3201,7 +3206,7 @@ html.bf-sortauto .dialogContainer, html.bf-sortauto .dialogBackdrop { opacity: 0
     position: absolute; bottom: 68px; left: 0; -webkit-transform: translateX(-50%); transform: translateX(-50%);
     height: 32px; padding: 0 14px; border-radius: 16px; background: var(--bf-accent); color: var(--bf-accent-ink);
     font: 600 13px/32px var(--bf-font); white-space: nowrap; box-shadow: 0 8px 22px rgba(0,0,0,.5);
-    opacity: 0; pointer-events: none; transition: opacity .12s;
+    opacity: 0; pointer-events: none; transition: opacity 80ms;
   }
   .bf-pn-touch .bf-pn-tip { opacity: 1; }
   /* top bar: the page's name (the logo on Accueil), Cast, the avatar; no menu, no search (in the bar below);
@@ -3320,7 +3325,7 @@ html.bf-playing #library-view-menu { display: none !important; }
 .layout-mobile #itemDetailPage.bf-nobd .itemBackdrop { display: none !important; }
 html.layout-mobile #itemDetailPage.bf-nobd .detailImageContainer.hide-desktop {
   display: block !important; position: static !important; float: none !important; width: 150px !important; margin: 66px 0 18px !important; padding: 0 !important;
-  animation: bf-rise .6s var(--bf-ease) backwards;
+  animation: bf-rise 400ms var(--bf-ease) backwards;
 }
 html.layout-mobile #itemDetailPage.bf-nobd .detailImageContainer.hide-desktop .card { float: none !important; display: block !important; position: relative !important; top: auto !important; left: auto !important; bottom: auto !important; width: 100% !important; margin: 0 !important; }
 .layout-mobile #itemDetailPage.bf-nobd .detailImageContainer.hide-desktop .cardScalable { border-radius: 18px !important; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.5), inset 0 0 0 1px var(--bf-hair); }
@@ -3341,7 +3346,7 @@ html.layout-mobile #itemDetailPage.bf-nobd .detailImageContainer.hide-desktop .c
 @media (max-width: 599px) {
   .layout-mobile .bf-sx { margin: 18px var(--bf-m-edge) 0; }
   .layout-mobile .bf-sx.q, .layout-mobile .bf-sx:empty { display: none; }
-  .layout-mobile .bf-sx-block { margin: 0 0 22px; animation: bf-rise .5s var(--bf-ease) backwards; }
+  .layout-mobile .bf-sx-block { margin: 0 0 22px; animation: bf-rise 335ms var(--bf-ease) backwards; }
   .layout-mobile .bf-sx-h { margin: 0 0 10px; font: 700 11px/1 var(--bf-font); letter-spacing: .2em; text-transform: uppercase; color: var(--bf-fog); }
   .layout-mobile .bf-chips { display: flex; flex-wrap: wrap; }
   .layout-mobile .bf-chips > * { margin: 0 8px 8px 0; }
@@ -3376,7 +3381,7 @@ html.bf-tv #itemDetailPage .itemBackdrop:not(.bf-tvnone) { display: block !impor
 html.bf-tv #itemDetailPage .bf-tvbd {
   position: absolute; left: 0; right: 0; top: 0; height: 100vh; z-index: 0; pointer-events: none;
   background: var(--bf-ink-1) center 22% / cover no-repeat;
-  animation: bf-fadein .8s var(--bf-ease) backwards;
+  animation: bf-fadein 535ms var(--bf-ease) backwards;
 }
 html.bf-tv #itemDetailPage .bf-tvbd::after {
   content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
@@ -3408,10 +3413,10 @@ html.bf-tv #itemDetailPage .itemBackdrop ~ * { position: relative; z-index: 1; }
   border-radius: 18px; background: rgba(18,18,20,.94);
   box-shadow: inset 0 0 0 1px var(--bf-hair-2), 0 18px 50px rgba(0,0,0,.55);
   color: var(--bf-paper); font-family: var(--bf-font); text-align: left;
-  animation: bf-wn-in .42s var(--bf-ease) both;
+  animation: bf-wn-in 280ms var(--bf-ease) both;
 }
 .bf-wn *, .bf-wn *::before, .bf-wn *::after { box-sizing: border-box; }
-.bf-wn.out { animation: bf-wn-out .22s ease both; pointer-events: none; }
+.bf-wn.out { animation: bf-wn-out 145ms ease both; pointer-events: none; }
 .bf-wn-ic {
   flex: none; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.08);
   display: flex; align-items: center; justify-content: center; color: var(--bf-paper);
@@ -3507,7 +3512,7 @@ html.bf-homewait #indexPage, html.bf-homewait .bf-hero, html.bf-homewait .bf-mhe
 @media (min-width: 600px) {
   html.layout-desktop:not(.bf-js) #indexPage { opacity: 0; -webkit-animation: bf-home-late 0s linear 3s forwards; animation: bf-home-late 0s linear 3s forwards; }
 }
-html.bf-homein #indexPage, html.bf-homein .bf-hero, html.bf-homein .bf-mhero { -webkit-animation: bf-home-in .3s ease-out both; animation: bf-home-in .3s ease-out both; }
+html.bf-homein #indexPage, html.bf-homein .bf-hero, html.bf-homein .bf-mhero { -webkit-animation: bf-home-in 200ms ease-out both; animation: bf-home-in 200ms ease-out both; }
 @-webkit-keyframes bf-home-late { to { opacity: 1; } }
 @keyframes bf-home-late { to { opacity: 1; } }
 @-webkit-keyframes bf-home-in { from { opacity: 0; } to { opacity: 1; } }
@@ -3582,7 +3587,7 @@ html.bf-lite.layout-mobile .bf-ovf { -webkit-mask-image: none; mask-image: none;
 .layout-desktop [data-bf-sec="resume"] .cardBox,
 .layout-desktop [data-bf-sec="nextup"] .cardBox { position: relative; }
 .layout-desktop [data-bf-sec="resume"] .cardBox > .bf-sel,
-.layout-desktop [data-bf-sec="nextup"] .cardBox > .bf-sel { display: block; opacity: 0; transition: opacity .2s ease; }
+.layout-desktop [data-bf-sec="nextup"] .cardBox > .bf-sel { display: block; opacity: 0; transition: opacity 135ms ease; }
 .layout-desktop [data-bf-sec="resume"] .card:hover .cardBox > .bf-sel,
 .layout-desktop [data-bf-sec="nextup"] .card:hover .cardBox > .bf-sel,
 .layout-desktop [data-bf-sec="resume"] .card:focus-within .cardBox > .bf-sel,
@@ -3645,7 +3650,7 @@ html.bf-lite.layout-mobile .bf-ovf { -webkit-mask-image: none; mask-image: none;
   width: var(--bf-cb); height: var(--bf-cb); border-radius: 50%;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0.17 24 24'%3E%3Cpath fill='%23ff4d61' d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") 50% 50% / var(--bf-ci) var(--bf-ci) no-repeat rgba(10,10,11,.62);
   box-shadow: inset 0 0 0 1px var(--bf-hair-2);
-  transition: opacity .2s ease;
+  transition: opacity 135ms ease;
 }
 .card:has(.cardOverlayButton-br .ratingbutton-icon-withrating):hover .cardScalable::before { opacity: 0; }
 
@@ -3684,8 +3689,8 @@ html:not(.bf-nobars) .bf-sbs { display: none !important; }
 
 /* =====================================================================
    26/12 — html.bf-flat (desktop app only, Settings → Display → Theme): menus and dialogs open at once and
-   without a veil over the page. Test against the black squares of Qt WebEngine on NVIDIA (QTBUG-129721,
-   QTBUG-127911): they came while a translucent full-window layer was fading in.
+   without a veil over the page. Tried against the black squares of Qt WebEngine on NVIDIA (QTBUG-129721,
+   QTBUG-127911): they came while a translucent full-window layer was fading in. No effect on them (D18): off by default.
    ===================================================================== */
 html.bf-flat .dialogBackdrop, html.bf-flat .dialogBackdropOpened, html.bf-flat .MuiBackdrop-root, html.bf-flat .bf-scrim {
   background: transparent !important; transition: none !important; will-change: auto !important; opacity: 1 !important;
@@ -3724,13 +3729,18 @@ html.bf-playcorner .cardOverlayContainer > .cardOverlayFab-primary:hover { trans
 
 /* html.bf-flat, continued: the squares also came on a card under the pointer (scaled on its own layer, its
    neighbours fading, the billboard cross-fading). Here nothing is scaled, faded or put on a layer of its own:
-   the card under the pointer gets a line around it, its buttons come at once */
+   the card under the pointer gets a backlight, its buttons come at once */
 html.bf-flat .scrollSlider > .card, html.bf-flat .scrollSlider:hover > .card:not(:hover) { opacity: 1 !important; transition: none !important; }
 html.bf-flat .card .cardScalable, html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-img, html.bf-flat .bf-fv-card:hover .bf-fv-img {
   transform: none !important; transition: none !important; will-change: auto !important;
 }
-/* a plain 1 px line in the accent colour: no glow, nothing to blend */
-html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-card:hover .bf-fv-img { box-shadow: 0 0 0 1px var(--bf-accent) !important; }
+/* a line and a still backlight in the accent colour: drawn once with the card, nothing moves, nothing fades */
+html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-card:hover .bf-fv-img {
+  box-shadow: 0 0 0 1px var(--bf-accent), 0 0 calc(8 * var(--bf-k)) 0 rgb(var(--bf-accent-rgb, 245 245 244) / .5), 0 0 calc(34 * var(--bf-k)) calc(4 * var(--bf-k)) rgb(var(--bf-accent-rgb, 245 245 244) / .275) !important;
+}
+/* room for it above the cards: the row cuts what leaves its box. The titles stay above that room, clickable */
+html.bf-flat.layout-desktop .emby-scroller { padding-top: calc(32 * var(--bf-k)) !important; margin-top: calc(-32 * var(--bf-k)) !important; }
+html.bf-flat.layout-desktop .sectionTitleContainer, html.bf-flat.layout-desktop .sectionTitle { position: relative; z-index: 1; }
 html.bf-flat .card .cardScalable > *, html.bf-flat .bf-fv-img > * { clip-path: none !important; transition: none !important; -webkit-filter: none !important; filter: none !important; will-change: auto !important; }
 html.bf-flat .card .cardScalable::before, html.bf-flat .card .cardScalable::after { transition: none !important; }
 html.bf-flat .scrollSlider { will-change: auto !important; }
