@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "date": "2026-12-26",
   "minPlugin": "1.0.0.0",
   "files": {
@@ -8,6 +8,6 @@
     "blackfrost-pages.js": "38e1029662307f96ce99644993b272bc6806f0d96470ccfb14c7fb07d85d3810",
     "blackfrost.css": "3b70ac0f75c7605409ead80172238dfcee636ec47dfafaceb55412bc3ca47478",
     "blackfrost.js": "0db1301b5fecf126a7cb5ff96a0a52d2a0f1524f1b6e7846c4443d5347635069",
-    "settings.js": "0962fc810c6e94c3b23ed12193fc000d54569b5f774855ac3bb86e837eb4b4e7"
+    "settings.js": "407557381b3942fca5ed4f4c98a6e9ec25447d91695a377aef4e9a94198467f1"
   }
 }
