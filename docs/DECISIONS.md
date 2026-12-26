@@ -1,0 +1,22 @@
+# Décisions
+
+## D1 - Un seul plugin, thème et langues (26/12/2026)
+Un seul élément à installer. Les réglages et traductions de l'ancien plugin de langues sont repris au premier démarrage ; rien de l'ancien n'est supprimé.
+
+## D2 - Le thème est lu sur la branche main (26/12/2026)
+Choix de l'utilisateur, plutôt que des versions publiées. Contrepartie : une erreur poussée part chez tous. Garde-fous : seule une version plus haute est installée, la branche est résolue en un commit puis chaque fichier est lu à ce commit, les empreintes SHA-256 sont vérifiées, les versions précédentes restent sur le serveur. Les empreintes protègent d'un téléchargement incomplet, pas d'un compte GitHub compromis.
+
+## D3 - Revenir à une version (26/12/2026)
+Après un retour arrière, la mise à jour de nuit ignore la version quittée et attend la suivante.
+
+## D4 - La page de réglages fait partie du thème (26/12/2026)
+Le plugin garde les réglages comme un objet JSON sans en connaître le contenu : un nouveau réglage arrive avec le thème, sans réinstaller le plugin.
+
+## D5 - Désactivé à l'installation, puis « Seulement moi » (26/12/2026)
+Le thème touche tous les utilisateurs du serveur : l'administrateur l'essaie d'abord sur son compte.
+
+## D6 - Icônes dessinées, pas en police (26/12/2026)
+La police d'icônes plaçait les glyphes 1 à 1,5 px trop haut dans les ronds. Des formes en masque SVG tombent au centre à tous les zooms.
+
+## D7 - Menus sans fondu ni voile dans Jellyfin Desktop (26/12/2026)
+Essai contre les carrés noirs de Qt WebEngine sur NVIDIA (QTBUG-129721, QTBUG-127911). Actif par défaut, réglable. En suspens : effet à confirmer sur une machine touchée.

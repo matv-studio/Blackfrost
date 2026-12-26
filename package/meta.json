@@ -1,0 +1,16 @@
+{
+  "category": "General",
+  "changelog": "",
+  "description": "Dark theme with settings, kept up to date, and titles and summaries in the language of each device.",
+  "guid": "3f0b7c52-6d1e-4a8e-9c57-b1ac4f0572e1",
+  "name": "Blackfrost",
+  "overview": "Dark theme with settings, and titles in the language of each device",
+  "owner": "matv-studio",
+  "targetAbi": "12.4.0.0",
+  "timestamp": "2026-12-26T00:00:00.0000000Z",
+  "version": "1.0.0.0",
+  "status": "Active",
+  "autoUpdate": false,
+  "imagePath": "plugin.png",
+  "assemblies": []
+}

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>Blackfrost</title></head>
+<body>
+<div id="BlackfrostPage" data-role="page" class="page type-interior pluginConfigurationPage">
+    <div data-role="content"><div class="content-primary bfs-root"></div></div>
+    <!-- the page itself is part of the theme (settings.js), so a theme update can bring new settings -->
+    <script type="text/javascript">
+        (function () {
+            var page = document.querySelector('#BlackfrostPage');
+            ApiClient.getJSON(ApiClient.getUrl('Blackfrost/Theme')).then(function (st) {
+                var s = document.createElement('script');
+                s.src = ApiClient.getUrl('Blackfrost/theme/' + st.theme.id + '/settings.js');
+                s.onload = function () { window.BlackfrostSettings(page.querySelector('.bfs-root'), st); };
+                page.appendChild(s);
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>
