@@ -15,7 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
+      # this address belongs to someone else's GitHub account: commits signed with it are shown as theirs
+      - name: Commit authors
+        run: |
+          if git log --format='%ae%n%ce' | grep -qixF 'matv@users.noreply.github.com'; then
+            echo "Wrong commit address, see CLAUDE.md"; exit 1
+          fi
       - name: Theme and catalogue
         run: |
           python3 tools/theme.py --check
