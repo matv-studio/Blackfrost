@@ -1,8 +1,14 @@
+## Theme 1.0.7
+
+Theme only: installed from Blackfrost › Updates or at night, no new plugin version.
+
+- "Display without effects": the card under the pointer gets a thin line in the accent colour, without the backlight of 1.0.6.
+
 ## Theme 1.0.6
 
 Theme only: installed from Blackfrost › Updates or at night, no new plugin version.
 
-- Fixed: "Display without effects" never turned on in Jellyfin Desktop, which the theme did not recognise. It now removes every zoom, fade, blur and transition; the card under the pointer gets a still backlight in the accent colour.
+- Fixed: "Display without effects" never turned on in Jellyfin Desktop, which the theme did not recognise. It now removes every zoom, fade, blur and transition; the card under the pointer gets a backlight in the accent colour.
 - Billboard: a long title is shown whole as long as there is room above it.
 - Fixed: with the TV layout in a computer browser, or with animations turned off in the system, a film did not start.
 - Menus: the highlighted row stays clear of the edges and follows the corners (sort, view and filter menus too).

@@ -3724,18 +3724,13 @@ html.bf-playcorner .cardOverlayContainer > .cardOverlayFab-primary:hover { trans
 
 /* html.bf-flat, continued: the squares also came on a card under the pointer (scaled on its own layer, its
    neighbours fading, the billboard cross-fading). Here nothing is scaled, faded or put on a layer of its own:
-   the card under the pointer gets a backlight, its buttons come at once */
+   the card under the pointer gets a line around it, its buttons come at once */
 html.bf-flat .scrollSlider > .card, html.bf-flat .scrollSlider:hover > .card:not(:hover) { opacity: 1 !important; transition: none !important; }
 html.bf-flat .card .cardScalable, html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-img, html.bf-flat .bf-fv-card:hover .bf-fv-img {
   transform: none !important; transition: none !important; will-change: auto !important;
 }
-/* a backlight in the accent colour: drawn once with the card, in the same layer (nothing moves, nothing fades) */
-html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-card:hover .bf-fv-img {
-  box-shadow: 0 0 0 1px var(--bf-accent), 0 0 calc(8 * var(--bf-k)) 0 rgb(var(--bf-accent-rgb, 245 245 244) / .5), 0 0 calc(34 * var(--bf-k)) calc(4 * var(--bf-k)) rgb(var(--bf-accent-rgb, 245 245 244) / .275) !important;
-}
-/* room for it above the cards: the row cuts what leaves its box. The titles stay above that room, clickable */
-html.bf-flat.layout-desktop .emby-scroller { padding-top: calc(32 * var(--bf-k)) !important; margin-top: calc(-32 * var(--bf-k)) !important; }
-html.bf-flat.layout-desktop .sectionTitleContainer, html.bf-flat.layout-desktop .sectionTitle { position: relative; z-index: 1; }
+/* a plain 1 px line in the accent colour: no glow, nothing to blend */
+html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-card:hover .bf-fv-img { box-shadow: 0 0 0 1px var(--bf-accent) !important; }
 html.bf-flat .card .cardScalable > *, html.bf-flat .bf-fv-img > * { clip-path: none !important; transition: none !important; -webkit-filter: none !important; filter: none !important; will-change: auto !important; }
 html.bf-flat .card .cardScalable::before, html.bf-flat .card .cardScalable::after { transition: none !important; }
 html.bf-flat .scrollSlider { will-change: auto !important; }
