@@ -16,9 +16,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - name: Theme
+      - name: Theme and catalogue
         run: |
           python3 tools/theme.py --check
+          python3 tools/package.py --check
           for f in theme/*.js; do node --check "$f"; done
           shellcheck install.sh
       - uses: actions/setup-dotnet@v4

@@ -13,5 +13,4 @@ Mis à jour le 26/12/2026.
 
 ## Prochaines étapes
 1. Installation en « Seulement moi », puis « Tout le serveur ».
-2. Dépôt d'extensions (manifest.json) pour installer depuis Jellyfin.
-3. Confirmer l'effet de D7.
+2. Confirmer l'effet de D7.

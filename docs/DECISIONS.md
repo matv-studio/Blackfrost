@@ -20,3 +20,6 @@ La police d'icônes plaçait les glyphes 1 à 1,5 px trop haut dans les ronds. D
 
 ## D7 - Menus sans fondu ni voile dans Jellyfin Desktop (26/12/2026)
 Essai contre les carrés noirs de Qt WebEngine sur NVIDIA (QTBUG-129721, QTBUG-127911). Actif par défaut, réglable. En suspens : effet à confirmer sur une machine touchée.
+
+## D8 - Catalogue du plugin sur main (26/12/2026)
+`manifest.json` et les paquets (`packages/`) sont dans le dépôt, sur `main` : installation et mises à jour par le gestionnaire de plugins de Jellyfin, sans commande sur le serveur. Une version listée n'est jamais repaquetée. Contrepartie : le dépôt grossit d'environ 180 Ko par version.

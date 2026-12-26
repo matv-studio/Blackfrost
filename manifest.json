@@ -1,0 +1,21 @@
+[
+  {
+    "guid": "3f0b7c52-6d1e-4a8e-9c57-b1ac4f0572e1",
+    "name": "Blackfrost",
+    "description": "Dark theme with settings, kept up to date, and titles and summaries in the language of each device.",
+    "overview": "Dark theme with settings, and titles in the language of each device",
+    "owner": "matv-studio",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/matv-studio/Blackfrost/main/package/plugin.png",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "changelog": "## Blackfrost 1.0.0\n\nFirst release, for Jellyfin 12.4.\n\n- Dark theme for every client built on the web interface, with a settings page and a live preview.\n- Logo, name, accent colour (presets or colour wheel), poster corners, scroll bars.\n- Top bar and side bar: choose what they show, libraries included, and in which order.\n- Home billboard, \"New\" label, back button, restart warning.\n- \"Only me\" mode to try the theme before turning it on for everyone.\n- Theme updates from the repository, automatic or by hand, with a way back.\n- Titles and summaries in the language of each device. Takes over the settings of the earlier languages plugin.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/matv-studio/Blackfrost/main/packages/blackfrost_1.0.0.0.zip",
+        "checksum": "ecdf105a7c0e29df39c663d712d8447b",
+        "timestamp": "2026-12-26T15:55:28Z"
+      }
+    ]
+  }
+]
