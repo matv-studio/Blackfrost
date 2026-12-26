@@ -16,7 +16,7 @@ window.BlackfrostSettings = function (root, st) {
   }
   var NAMES = FR ? { fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', pt: 'Portugais', nl: 'Néerlandais', pl: 'Polonais', sv: 'Suédois', da: 'Danois', no: 'Norvégien', fi: 'Finnois', tr: 'Turc', ru: 'Russe', ar: 'Arabe', ja: 'Japonais', ko: 'Coréen', zh: 'Chinois' }
     : { fr: 'French', en: 'English', es: 'Spanish', de: 'German', it: 'Italian', pt: 'Portuguese', nl: 'Dutch', pl: 'Polish', sv: 'Swedish', da: 'Danish', no: 'Norwegian', fi: 'Finnish', tr: 'Turkish', ru: 'Russian', ar: 'Arabic', ja: 'Japanese', ko: 'Korean', zh: 'Chinese' };
-  var DEF = { logo: 'frost', logoUrl: '', name: 'Blackfrost', accent: '#f5f5f4', radius: 16, play: 'corner', bars: true, calm: false, top: [], side: [], hero: true, featured: 'resume', badge: true, back: true, warn: false, warnAt: '04:30', note: false, noteText: '' };
+  var DEF = { logo: 'frost', logoUrl: '', name: 'Blackfrost', accent: '#f5f5f4', reach: 'standard', radius: 16, play: 'corner', bars: true, calm: false, top: [], side: [], hero: true, featured: 'resume', badge: true, back: true, warn: false, warnAt: '04:30', next: 10, nextEnd: false, note: false, noteText: '' };
   var ACCENTS = [['#f5f5f4', L('Givre', 'Frost')], ['#7cc7f2', L('Glace', 'Ice')], ['#ff6b6b', L('Rouge', 'Red')], ['#f0b429', L('Ambre', 'Amber')], ['#b79cff', L('Violet', 'Violet')]];
   var ICON = { home: 'M3 11l9-8 9 8M5 9.5V21h14V9.5', movies: 'M3 5h18v14H3zM8 5v14M16 5v14M3 12h18', tvshows: 'M3 7h18v12H3zM8 3l4 4 4-4', boxsets: 'M4 8h16v12H4zM6 4h12', lib: 'M3 6h7l2 2h9v11H3z', fav: 'M12 20C5 15 3 12 3 8.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.8C21 12 19 15 12 20z', search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l5 5', dash: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', menu: 'M4 6h16M4 12h16M4 18h16' };
   var FROST = 'M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17M9 4l3 3 3-3M9 20l3-3 3 3M3.5 10.6l4.1-1.1-1.1-4.1M20.5 13.4l-4.1 1.1 1.1 4.1M20.5 10.6l-4.1-1.1 1.1-4.1M3.5 13.4l4.1 1.1-1.1 4.1';
@@ -79,9 +79,10 @@ window.BlackfrostSettings = function (root, st) {
       return '<button type="button" data-accent="' + a[0] + '" title="' + a[1] + '" aria-label="' + a[1] + '" aria-pressed="' + (!custom && C.accent === a[0]) + '" style="background:' + a[0] + '"></button>';
     }).join('') + '<button type="button" class="rainbow" data-act="wheel" title="' + L('Couleur personnalisée', 'Custom colour') + '" aria-label="' + L('Couleur personnalisée', 'Custom colour') + '" aria-pressed="' + custom + '"></button></div>';
     if (custom) h += '<div class="pick"><button type="button" class="wheel" aria-label="' + L('Roue chromatique : teinte autour, saturation vers le bord (flèches du clavier)', 'Colour wheel: hue around, saturation towards the edge (arrow keys)') + '"><i></i></button><div><label class="f"><span>' + L('Luminosité', 'Brightness') + '</span><input type="range" min="20" max="100" data-act="light"></label><label class="f"><span>' + L('Code', 'Code') + '</span><input type="text" spellcheck="false" maxlength="7" data-act="hex"></label></div></div>';
-    h += '</div>' + field(L('Arrondi des affiches', 'Poster corners'), '<output>' + C.radius + ' px</output><input type="range" min="0" max="28" data-k="radius" value="' + C.radius + '">');
+    h += '</div>' + field(L('Portée de l’accent', 'Accent scope'), '<select data-k="reach">' + opts([['standard', L('Standard', 'Standard')], ['wide', L('Étendue', 'Extended')]], C.reach) + '</select>', L('Standard : progression, sélection et bouton principal. Étendue : aussi les boutons secondaires, les badges, les survols, les icônes de menu et les barres de défilement', 'Standard: progress, selection and the main button. Extended: also secondary buttons, labels, hovers, menu icons and scroll bars'));
+    h += field(L('Arrondi des affiches', 'Poster corners'), '<output>' + C.radius + ' px</output><input type="range" min="0" max="28" data-k="radius" value="' + C.radius + '">');
     h += field(L('Bouton lecture des affiches', 'Play button on posters'), '<select data-k="play">' + opts([['corner', L('En bas à gauche, réduit', 'Bottom left, small')], ['center', L('Au centre', 'In the centre')]], C.play) + '</select>');
-    return h + '<div>' + sw('bars', C.bars, L('Barres de défilement', 'Scroll bars'), L('Masquées, elles laissent place à des flèches à droite du titre de chaque rangée. Chacun peut choisir pour son appareil dans Paramètres › Affichage', 'Hidden, they give way to arrows at the right of each row’s title. Everyone can choose for their device in Settings › Display')) +
+    return h + '<div>' + sw('bars', C.bars, L('Barres de défilement', 'Scroll bars'), L('Masquées, elles laissent place à des flèches à droite du titre de chaque rangée. Chacun peut choisir pour lui dans Profil › Paramètres du thème', 'Hidden, they give way to arrows at the right of each row’s title. Everyone can choose for themselves in Profile › Theme settings')) +
       sw('calm', C.calm, L('Effets réduits', 'Reduced effects'), L('Jellyfin Desktop seulement : ni zoom ni fondu sur les cartes et les menus', 'Jellyfin Desktop only: no zoom, no fade on cards and menus')) + '</div>';
   }
   function nav() {
@@ -98,9 +99,11 @@ window.BlackfrostSettings = function (root, st) {
     return '<div>' + sw('hero', C.hero, L('Panneau d’accueil', 'Home billboard'), L('Le grand visuel en haut de la page', 'The large picture at the top of the page')) +
       sw('badge', C.badge, L('Étiquette « Nouveau »', '“New” label'), L('Sur les ajouts des 14 derniers jours', 'On what was added in the last 14 days')) +
       sw('back', C.back, L('Bouton retour', 'Back button'), L('Sur ordinateur, hors accueil et lecteur', 'On computers, except on Home and in the player')) +
+      sw('nextEnd', C.nextEnd, L('Épisode suivant : attendre la fin', 'Next episode: wait for the end'), L('Sinon, il démarre après le délai ci-dessous. Chacun peut choisir pour lui dans Profil › Paramètres du thème', 'Otherwise it starts after the delay below. Everyone can choose for themselves in Profile › Theme settings')) +
       sw('warn', C.warn, L('Avertir avant le redémarrage', 'Warn before the restart'), L('Compte à rebours de 15 s, dans le lecteur seulement', '15 s countdown, in the player only')) +
       sw('note', C.note, L('Conseiller l’application', 'Suggest the app'), L('Bandeau affiché dans un navigateur, à l’accueil et à la connexion', 'Banner shown in a browser, on Home and at sign-in')) + '</div>' +
       (C.hero ? field(L('Titre mis en avant', 'Featured title'), '<select data-k="featured">' + opts([['resume', L('Reprise en cours, sinon au hasard', 'What you are watching, else at random')], ['random', L('Toujours au hasard', 'Always at random')], ['latest', L('Dernier ajout', 'Newest title')]], C.featured) + '</select>') : '') +
+      (C.nextEnd ? '' : field(L('Épisode suivant après', 'Next episode after'), '<output>' + C.next + ' s</output><input type="range" min="3" max="60" data-k="next" value="' + C.next + '">', L('Compté à partir de l’encart « épisode suivant »', 'Counted from the “next episode” box'))) +
       (C.warn ? field(L('Heure du redémarrage quotidien', 'Time of the daily restart'), '<input type="time" data-k="warnAt" value="' + esc(C.warnAt) + '">', L('Heure du serveur', 'Server time')) : '') +
       (C.note ? field(L('Message du bandeau', 'Banner message'), '<input type="text" maxlength="300" data-k="noteText" value="' + esc(C.noteText) + '" placeholder="' + L('L’application Jellyfin lit plus de formats que le navigateur…', 'The Jellyfin app plays more formats than the browser…') + '">') : '');
   }
@@ -238,7 +241,7 @@ window.BlackfrostSettings = function (root, st) {
     if (k === 'check' || k === 'install') { S.busy = true; paint(); return api('POST', 'Blackfrost/Theme/Update?install=' + (k === 'install')).then(function (r) { S.busy = false; fresh(r); shown(); }, function () { S.busy = false; fail(); paint(); }); }
     if (k === 'run') return ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks')).then(function (ts) { var t2 = ts.filter(function (x) { return x.Key === 'BlackfrostTranslate'; })[0]; return t2 && api('POST', 'ScheduledTasks/Running/' + t2.Id); }).then(function () { S.ran = true; paint(); }, fail);
     if (k === 'reset') {
-      ({ look: ['logo', 'logoUrl', 'name', 'accent', 'radius', 'play', 'bars', 'calm'], nav: ['top', 'side'], home: ['hero', 'featured', 'badge', 'back', 'warn', 'warnAt', 'note', 'noteText'] })[S.tab].forEach(function (x) { C[x] = DEF[x]; });
+      ({ look: ['logo', 'logoUrl', 'name', 'accent', 'reach', 'radius', 'play', 'bars', 'calm'], nav: ['top', 'side'], home: ['hero', 'featured', 'badge', 'back', 'warn', 'warnAt', 'next', 'nextEnd', 'note', 'noteText'] })[S.tab].forEach(function (x) { C[x] = DEF[x]; });
       S.wheel = false; return change();
     }
     if (k === 'save') {
@@ -258,7 +261,7 @@ window.BlackfrostSettings = function (root, st) {
   });
   root.addEventListener('input', function (e) {
     var t = e.target, k = t.getAttribute('data-k'), a = t.getAttribute('data-act');
-    if (k && t.tagName === 'INPUT') { C[k] = t.type === 'range' ? +t.value : t.value; if (k === 'radius') t.parentNode.querySelector('output').textContent = t.value + ' px'; touched(); }
+    if (k && t.tagName === 'INPUT') { C[k] = t.type === 'range' ? +t.value : t.value; if (k === 'radius' || k === 'next') t.parentNode.querySelector('output').textContent = t.value + (k === 'next' ? ' s' : ' px'); touched(); }
     if (t.getAttribute('data-st')) { st[t.getAttribute('data-st')] = t.value; touched(); }
     if (a === 'find') { S.find = t.value; sift(); return; }
     if (a === 'light') { var h = toHsv(C.accent); C.accent = toHex(h[1] < 0.02 ? S.hue : h[0], h[1], t.value / 100); touched(); }

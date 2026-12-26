@@ -10,9 +10,47 @@
   var B = window.__bfBoot;
   if (!B || window.__bfBooted || B.mode === 'off') return;
   window.__bfBooted = true;
-  var D = document, H = D.documentElement, C = window.__bfCfg = B.cfg || {}, link = null, on = false;
+  var D = document, H = D.documentElement, C = window.__bfCfg = {}, link = null, on = false;
   var src = D.currentScript && D.currentScript.src || '', BASE = src.replace(/\/Blackfrost\/boot\.js.*$/i, '');
-  C.tz = B.tz;
+
+  /* ---------- everyone's own settings ("Theme settings", in the profile menu) ----------
+     Kept in this browser or app, one record per account: localStorage "bf-user-<account>", only what was chosen.
+     They are laid over the server's settings here, so neither a theme update nor a change on the plugin page
+     touches them. The scripts read the result in window.__bfCfg, always the same object. */
+  function who() {
+    var A = window.ApiClient, u = A && A.getCurrentUserId && A.getCurrentUserId();
+    if (u) return u;
+    try {   // before Jellyfin has started: the account last used here
+      var s = (JSON.parse(localStorage.getItem('jellyfin_credentials')) || {}).Servers || [];
+      s = s.filter(function (x) { return x.UserId; }).sort(function (a, b) { return (b.DateLastAccessed || 0) - (a.DateLastAccessed || 0); });
+      return s[0] ? s[0].UserId : '';
+    } catch (x) { return ''; }
+  }
+  function read(k) { try { var o = JSON.parse(localStorage.getItem(k)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (x) { return {}; } }
+  var MINE = ['accent', 'reach', 'radius', 'play', 'bars', 'calm', 'hero', 'back', 'nav', 'next', 'nextEnd'], uid = who(), mine = {};
+  function resolve() {
+    var old = read('bf-prefs'), k;   // the two choices of Settings > Display, up to theme 1.0.8
+    mine = uid ? read('bf-user-' + uid) : {};
+    for (k in C) delete C[k];
+    Object.assign(C, B.cfg || {}, { tz: B.tz });
+    ['bars', 'calm'].forEach(function (n) { if (typeof old[n] === 'boolean') C[n] = old[n]; });
+    MINE.forEach(function (n) { if (mine[n] != null) C[n] = mine[n]; });
+  }
+  function changed() { resolve(); if (on) vars(); window.dispatchEvent(new Event('bf-cfg')); }
+  resolve();
+  window.__bfUser = {
+    set: function (k, v) {
+      if (!uid || MINE.indexOf(k) < 0) return;
+      mine = read('bf-user-' + uid); mine[k] = v;
+      try { localStorage.setItem('bf-user-' + uid, JSON.stringify(mine)); } catch (x) {}
+      changed();
+    },
+    reset: function () { try { localStorage.removeItem('bf-user-' + uid); localStorage.removeItem('bf-prefs'); } catch (x) {} changed(); },
+    any: function () { return Object.keys(mine).length > 0 || Object.keys(read('bf-prefs')).length > 0; },
+    // another account has signed in without a new page
+    check: function () { var u = who(); if (u && u !== uid) { uid = u; changed(); } }
+  };
+  window.addEventListener('storage', function (e) { if (e.key === 'bf-user-' + uid) changed(); });   // another tab
   function file(n) { return BASE + '/Blackfrost/theme/' + B.id + '/' + n; }
 
   /* ---------- settings → CSS variables ---------- */
@@ -23,7 +61,14 @@
     var light = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 128;
     st.setProperty('--bf-accent', a);
     st.setProperty('--bf-accent-rgb', c.join(' '));
+    // seen on the page's near-black (3:1): lightened only when needed
+    var lum = function (v) { return v.reduce(function (t, x, i) { x /= 255; return t + [.2126, .7152, .0722][i] * (x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)); }, 0); };
+    var fg = c.slice(), w = 0;
+    while ((lum(fg) + .05) / .053 < 3 && (w += .04) < 1) fg = c.map(function (x) { return Math.round(x + (255 - x) * w); });
+    st.setProperty('--bf-accent-fg', 'rgb(' + fg.join(',') + ')');
+    st.setProperty('--bf-ts-dot', lum(fg) > .4 ? '#0a0a0b' : '#fff');   // the switch's dot on it
     st.setProperty('--bf-accent-ink', light ? '#0a0a0b' : '#ffffff');
+    H.classList.toggle('bf-wide', C.reach === 'wide');
     if (C.radius != null && isFinite(C.radius)) st.setProperty('--bf-r-card', Math.max(0, Math.min(40, +C.radius)) + 'px');
     if (C.logo === 'jellyfin') logo = BASE + '/web/favicons/touchicon144.png';
     else if (C.logo === 'image' && C.logoUrl) logo = /^(https?:)?\/\//.test(C.logoUrl) ? C.logoUrl : BASE + '/' + C.logoUrl.replace(/^\/+/, '');

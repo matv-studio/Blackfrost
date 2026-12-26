@@ -2,7 +2,8 @@
    BLACKFROST - interface script (Jellyfin 12.4). Loaded by blackfrost-boot.js, which leaves the settings of
    the plugin page in window.__bfCfg. All styling lives in blackfrost.css.
    Nothing is written to the server except what the native buttons do (play, played, favourite are forwarded
-   to the card's own buttons) and the display language of this device (Blackfrost/MyDevice).
+   to the card's own buttons), the display language of this device (Blackfrost/MyDevice) and the mark of a note
+   closed for good (the account's display preferences "blackfrost").
    ===================================================================== */
 (function () {
   'use strict';
@@ -13,10 +14,10 @@
   var CFG = window.__bfCfg || {}, FEAT = CFG.featured === 'random' || CFG.featured === 'latest' ? CFG.featured : '';
   // order and visibility of a bar: the settings' list, then what it does not name yet (a new library), shown
   function barOrder(key, items) {
-    var list = CFG[key] || [], out = [], left = items.slice();
-    list.forEach(function (o) { left = left.filter(function (it) { if (it.id !== o.id) return true; if (o.on !== false) out.push(it); return false; }); });
+    var list = CFG[key] || [], out = [], left = items.slice(), own = (CFG.nav && CFG.nav[key]) || {};   // own: this user's choices, the order stays the server's
+    list.forEach(function (o) { left = left.filter(function (it) { if (it.id !== o.id) return true; if (own[it.id] != null ? own[it.id] : o.on !== false) out.push(it); return false; }); });
     left.forEach(function (it) {   // a library goes after the last library shown, the rest at the end
-      if (it.off) return;
+      if (own[it.id] != null ? !own[it.id] : it.off) return;
       var at = out.length;
       if (/^lib:/.test(it.id) && list.length) at = out.reduce(function (n, o, i) { return /^lib:/.test(o.id) ? i + 1 : n; }, Math.min(1, out.length));
       out.splice(at, 0, it);
@@ -38,8 +39,13 @@
       noFavs: 'Aucun favori ici pour le moment.', shuffle: 'Lecture aléatoire', filters: 'Filtres', sortBy: 'Trier', view: 'Affichage',
       prevPage: 'Page précédente', nextPage: 'Page suivante', options: 'Options', nav: 'Navigation',
       continueW: 'Continuer de regarder', nextUp: 'À suivre', all: 'All', prev: 'Précédent', next: 'Suivant',
-      theme: 'Thème', optBars: 'Barres de défilement', optBarsH: 'Sinon, des flèches en haut à droite de chaque rangée.',
-      optFlat: 'Effets réduits', optFlatH: 'Application de bureau : ni zoom ni fondu.',
+      theme: 'Thème', optBars: 'Barres de défilement', optBarsH: 'Sinon, des flèches à droite du titre de chaque rangée',
+      optFlat: 'Effets réduits', optFlatH: 'Ni zoom, ni fondu, ni voile', tsOpen: 'Paramètres du thème', tsLook: 'Apparence', tsNav: 'Navigation', tsHome: 'Accueil', tsPlayer: 'Lecteur', tsNext: 'Épisode suivant après', tsNextH: 'Compté à partir de l’encart « épisode suivant », qui arrive au générique ou 30 à 40 s avant la fin', tsNextEnd: 'Attendre la fin de l’épisode',
+      tsAccent: 'Couleur d’accent', tsCustom: 'Couleur personnalisée', tsLight: 'Luminosité', tsReach: 'Portée de l’accent', tsStd: 'Standard', tsWide: 'Étendue',
+      tsStdH: 'Progression, sélection et bouton principal', tsWideH: 'Aussi les boutons secondaires, les badges, les survols, les icônes de menu et les barres de défilement',
+      tsRadius: 'Arrondi des affiches', tsPlay: 'Bouton lecture', tsCorner: 'Angle', tsCenter: 'Centre', tsHero: 'Panneau d’accueil', tsBack: 'Bouton retour en haut',
+      tsTop: 'Barre du haut', tsSide: 'Barre latérale', tsClock: 'Heure', tsReset: 'Réinitialiser', tsResetH: 'Efface les choix faits ici et reprend ceux du serveur', tsServer: 'Réglages du serveur',
+      nwTitle: 'Nouveau : personnalise l’app', nwText: 'Profil › Paramètres du thème',
       back: 'Retour', rbSoon: 'Redémarrage du serveur', rbBack: 'Retour en ligne d’ici 5 à 10 min'
     },
     en: {
@@ -53,8 +59,13 @@
       noFavs: 'No favorites here yet.', shuffle: 'Shuffle', filters: 'Filters', sortBy: 'Sort', view: 'View',
       prevPage: 'Previous page', nextPage: 'Next page', options: 'Options', nav: 'Navigation',
       continueW: 'Continue watching', nextUp: 'Next up', all: 'All', prev: 'Previous', next: 'Next',
-      theme: 'Theme', optBars: 'Scroll bars', optBarsH: 'Otherwise, arrows at the top right of each row.',
-      optFlat: 'Reduced effects', optFlatH: 'Desktop app: no zoom, no fade.',
+      theme: 'Theme', optBars: 'Scroll bars', optBarsH: 'Otherwise, arrows at the right of each row’s title',
+      optFlat: 'Reduced effects', optFlatH: 'No zoom, no fade, no veil', tsOpen: 'Theme settings', tsLook: 'Appearance', tsNav: 'Navigation', tsHome: 'Home', tsPlayer: 'Player', tsNext: 'Next episode after', tsNextH: 'Counted from the “next episode” box, which comes with the credits or 30 to 40 s before the end', tsNextEnd: 'Wait for the end of the episode',
+      tsAccent: 'Accent colour', tsCustom: 'Custom colour', tsLight: 'Brightness', tsReach: 'Accent scope', tsStd: 'Standard', tsWide: 'Extended',
+      tsStdH: 'Progress, selection and the main button', tsWideH: 'Also secondary buttons, labels, hovers, menu icons and scroll bars',
+      tsRadius: 'Poster corners', tsPlay: 'Play button', tsCorner: 'Corner', tsCenter: 'Centre', tsHero: 'Home billboard', tsBack: 'Back button at the top',
+      tsTop: 'Top bar', tsSide: 'Side bar', tsClock: 'Clock', tsReset: 'Reset', tsResetH: 'Clears the choices made here and takes the server’s again', tsServer: 'Server settings',
+      nwTitle: 'New: make the app yours', nwText: 'Profile › Theme settings',
       back: 'Back', rbSoon: 'Server restarting', rbBack: 'Back online within 5 to 10 min'
     }
   };
@@ -94,18 +105,12 @@
   }
   bfLite();
 
-  /* ---------- the theme's own settings, kept on this device (Settings → Display → Theme) ----------
+  /* ---------- scroll bars and reduced effects ----------
      bars: scroll bars shown (off: ‹ › on the rows); calm: no zoom, fade or veil, desktop app only (was "flat", on by default:
      a new name, so that the value saved then does not turn it on) */
   // it says "JellyfinDesktop/2.1.0 (Winnt; x86_64) Chrome/130.0.0.0": in one word, and no QtWebEngine
   var DESK_APP = !!window.jmpInfo || /QtWebEngine|Jellyfin ?(?:Media ?Player|Desktop)/i.test(navigator.userAgent || '');
-  function prefs() { var p = {}; try { p = JSON.parse(localStorage.getItem('bf-prefs')) || {}; } catch (x) {} return { bars: p.bars == null ? CFG.bars !== false : p.bars, calm: p.calm == null ? CFG.calm === true : p.calm }; }
-  function setPref(k, v) {
-    var p = {}; try { p = JSON.parse(localStorage.getItem('bf-prefs')) || {}; } catch (x) {}
-    p[k] = !!v;   // only what was chosen on this device: the rest follows the plugin page
-    try { localStorage.setItem('bf-prefs', JSON.stringify(p)); } catch (x) {}
-    applyPrefs(); rowArrows(); alignArrows();
-  }
+  function prefs() { return { bars: CFG.bars !== false, calm: CFG.calm === true }; }   // the server's, or this user's own (blackfrost-boot.js)
   function applyPrefs() {
     var p = prefs(), pc = !H.classList.contains('layout-tv') && !H.classList.contains('layout-mobile');
     [['bf-nobars', !p.bars && pc], ['bf-flat', p.calm && DESK_APP]].forEach(function (c) {
@@ -113,7 +118,10 @@
     });
   }
   applyPrefs();
-  [['bf-nohero', CFG.hero === false], ['bf-noback', CFG.back === false], ['bf-nologo', CFG.logo === 'none'], ['bf-playcorner', CFG.play !== 'center']].forEach(function (c) { H.classList.toggle(c[0], c[1]); });
+  function applyLook() {
+    [['bf-nohero', CFG.hero === false], ['bf-noback', CFG.back === false], ['bf-nologo', CFG.logo === 'none'], ['bf-playcorner', CFG.play !== 'center']].forEach(function (c) { H.classList.toggle(c[0], c[1]); });
+  }
+  applyLook();
   // our ‹ › on the rows when the scroll bars are hidden (Jellyfin's never come: nativeRows in blackfrost-boot.js)
   function rowArrows() {
     if (!H.classList.contains('bf-nobars')) return;
@@ -158,37 +166,62 @@
     });
     todo.forEach(function (x) { x[0].style.marginTop = x[1] + 'px'; });
   }
+  // scroll bars of the page and of the rows, drawn here: some engines (Jellyfin Desktop) show none.
+  // Drag the thumb, click the track to go there; the wheel and the keys stay the browser's
+  function bar(sc, vert) {
+    var b = el('div', 'bf-bar' + (vert ? ' bf-vbar' : '')), t = D.createElement('i'), page = vert && sc === D.scrollingElement, grab = null, size = 0, room = 0;
+    b.setAttribute('aria-hidden', 'true'); b.appendChild(t);
+    function max() { return vert ? sc.scrollHeight - (page ? innerHeight : sc.clientHeight) : sc.scrollWidth - sc.clientWidth; }
+    function to(v, smooth) { sc.scrollTo({ top: vert ? v : sc.scrollTop, left: vert ? sc.scrollLeft : v, behavior: smooth ? 'smooth' : 'auto' }); }
+    function draw() {
+      var m = max(), off = m <= 2;
+      if (b.classList.contains('off') !== off) b.classList.toggle('off', off);
+      if (off) return;
+      var len = vert ? b.clientHeight : b.clientWidth, view = vert ? innerHeight : sc.clientWidth;
+      if (!len) return;
+      size = Math.max(48, Math.round(len * view / (view + m))); room = len - size;
+      t.style[vert ? 'height' : 'width'] = size + 'px';
+      t.style.transform = 'translate' + (vert ? 'Y' : 'X') + '(' + (room * Math.min(1, Math.max(0, (vert ? sc.scrollTop : sc.scrollLeft) / m))).toFixed(1) + 'px)';
+    }
+    b.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      e.preventDefault(); draw();
+      var r = b.getBoundingClientRect(), p = vert ? e.clientY - r.top : e.clientX - r.left, at = room * (vert ? sc.scrollTop : sc.scrollLeft) / max();
+      if (e.target === t) grab = p - at;
+      else { to((p - size / 2) / room * max(), true); return; }
+      b.setPointerCapture(e.pointerId); b.classList.add('drag');
+    });
+    b.addEventListener('pointermove', function (e) {
+      if (grab === null) return;
+      var r = b.getBoundingClientRect();
+      to(((vert ? e.clientY - r.top : e.clientX - r.left) - grab) / room * max());
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { b.addEventListener(n, function () { grab = null; b.classList.remove('drag'); }); });
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
+    (page ? window : sc).addEventListener('scroll', draw, { passive: true });
+    if (window.ResizeObserver) { var o = new ResizeObserver(draw); o.observe(page ? D.body : sc); if (!page && sc.firstElementChild) o.observe(sc.firstElementChild); o.observe(b); }
+    b.bfDraw = draw;
+    return b;
+  }
+  function bars() {
+    if (!H.classList.contains('layout-desktop') || H.classList.contains('bf-nobars') || H.classList.contains('layout-tv')) return;
+    var v = D.querySelector('body > .bf-vbar');
+    if (!v) { v = bar(D.scrollingElement || H, true); D.body.appendChild(v); }
+    v.bfDraw();
+    D.querySelectorAll('.emby-scroller').forEach(function (sc) {
+      if (sc.getAttribute('data-horizontal') === 'false' || !sc.querySelector('.scrollSlider')) return;
+      var n = sc.nextElementSibling;
+      if (!n || !n.classList.contains('bf-bar')) { n = bar(sc, false); sc.parentNode.insertBefore(n, sc.nextSibling); }
+      n.bfDraw();
+    });
+  }
   function arrowState(sc, b) {
     var max = sc.scrollWidth - sc.clientWidth, x = Math.abs(sc.scrollLeft), bt = b.children;
     b.classList.toggle('hide', max <= 2);
     bt[0].disabled = x <= 2; bt[1].disabled = x >= max - 2;
   }
-  window.addEventListener('resize', function () { setTimeout(function () { rowArrows(); alignArrows(); }, 200); });
-  // Settings → Display: our section, above the Save button (applied at once, nothing to save). It is a copy of the
-  // page's own last section (title, box, help line), so it looks the same on every version of the page
-  var CK = 'M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
-      UN = 'M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z';
-  function prefsUi() {
-    var f = D.querySelector('#displayPreferencesPage form'), save = f && f.querySelector('button[type="submit"]');
-    if (!save || f.querySelector('.bf-prefs') || H.classList.contains('layout-tv') || H.classList.contains('layout-mobile')) return;
-    var src = [].slice.call(save.parentNode.children).filter(function (n) { return n.querySelector && n.querySelector('h2') && n.querySelector('input[type="checkbox"]'); }).pop();
-    if (!src) return;
-    var row0 = src.querySelector('input[type="checkbox"]').closest('.MuiFormControl-root'), box = src.cloneNode(false), h = src.querySelector('h2').cloneNode(true);
-    if (!row0) return;
-    box.classList.add('bf-prefs'); h.textContent = T('theme'); box.appendChild(h);
-    [['bars', 'optBars'], ['calm', 'optFlat']].forEach(function (o) {
-      if (o[0] === 'calm' && !DESK_APP) return;
-      var r = row0.cloneNode(true), inp = r.querySelector('input'), help = r.querySelector('.MuiFormHelperText-root'), path = r.querySelector('svg path'), lab = r.querySelector('label');
-      inp.removeAttribute('name'); inp.id = 'bf-pref-' + o[0]; inp.checked = prefs()[o[0]];
-      r.querySelector('.MuiFormControlLabel-label').textContent = T(o[1]);
-      if (help) { help.id = inp.id + '-h'; help.textContent = T(o[1] + 'H'); lab.setAttribute('aria-describedby', help.id); }
-      var paint = function () { path.setAttribute('d', inp.checked ? CK : UN); inp.parentNode.classList.toggle('Mui-checked', inp.checked); };
-      inp.addEventListener('change', function (e) { e.stopPropagation(); setPref(o[0], inp.checked); paint(); });
-      paint(); box.appendChild(r);
-    });
-    save.parentNode.insertBefore(box, save);
-  }
-  bfWatch(function () { applyPrefs(); rowArrows(); alignArrows(); prefsUi(); });
+  window.addEventListener('resize', function () { setTimeout(function () { rowArrows(); alignArrows(); bars(); }, 200); });
+  bfWatch(function () { applyPrefs(); rowArrows(); alignArrows(); bars(); });
 
   /* ---------- Home in one go. Jellyfin builds Home piece by piece: the bar, then each row as its data comes
      (Continue Watching and Next Up often last), and the billboard follows the rows. Shown as it comes, the page
@@ -759,8 +792,13 @@
     var t = CLOCK.format(new Date());
     if (c.textContent !== t) c.textContent = t;
   }
+  function clockOn() {
+    var own = CFG.nav && CFG.nav.top && CFG.nav.top.clock;
+    return own != null ? own : !(CFG.top || []).some(function (o) { return o.id === 'clock' && o.on === false; });
+  }
   function ensureClock() {
-    if (H.classList.contains('bf-tv') || !CLOCK || (CFG.top || []).some(function (o) { return o.id === 'clock' && o.on === false; })) return;
+    if (CLOCK_EL && CLOCK_EL.parentNode && !clockOn()) CLOCK_EL.parentNode.removeChild(CLOCK_EL);
+    if (H.classList.contains('bf-tv') || !CLOCK || !clockOn()) return;
     var b = D.querySelector('header.MuiAppBar-root button[aria-controls="app-user-menu"]'), c = CLOCK_EL;
     if (!b) return;
     // one element and one timer for the whole session (the header can remount)
@@ -2134,6 +2172,292 @@
       }, { always: true, now: function () { if (D.getElementById('library-view-menu')) trimViews(); } });
     }, function () { setTimeout(boot, 2000); });
   }
+  /* =====================================================================
+     THEME SETTINGS - each user's own look: profile menu → "Theme settings" (TV: the Settings page).
+     Applied at once and kept by blackfrost-boot.js, per account, on this device
+     ===================================================================== */
+  var TS = { box: null, tab: 'look', wheel: false, hue: 0, from: null, user: null };
+  var SWATCH = [['#f5f5f4', 'Blanc', 'White'], ['#ac2d35', 'Rouge', 'Red'], ['#e08a3c', 'Orange', 'Orange'], ['#3ddc97', 'Vert', 'Green'], ['#4aa8ff', 'Bleu', 'Blue'], ['#9b7bff', 'Violet', 'Violet']];
+  var DROP = '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>';
+  function hsv(h) { var n = parseInt(h.slice(1), 16), a = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return v / 255; }), M = Math.max.apply(0, a), m = Math.min.apply(0, a), d = M - m, x = 0; if (d) x = M === a[0] ? ((a[1] - a[2]) / d + 6) % 6 : M === a[1] ? (a[2] - a[0]) / d + 2 : (a[0] - a[1]) / d + 4; return [x * 60, M ? d / M : 0, M]; }
+  function hex(h, s, v) { function f(n) { var k = (n + h / 60) % 6; return ('0' + Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16)).slice(-2); } return '#' + f(5) + f(3) + f(1); }
+  function isTv() { return H.classList.contains('layout-tv') || H.classList.contains('bf-tv'); }
+  function isPhone() { return H.classList.contains('layout-mobile'); }
+  function accentNow() { return /^#[0-9a-f]{6}$/i.test(CFG.accent || '') ? CFG.accent.toLowerCase() : '#f5f5f4'; }
+  function tsSeg(k, label, list, cur) {
+    return '<div class="bf-ts-r"><b>' + label + '</b><div class="bf-ts-seg" role="group" aria-label="' + label + '">' + list.map(function (o) {
+      return '<button type="button" data-set="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '"' + (o[2] ? ' title="' + o[2] + '"' : '') + '>' + o[1] + '</button>';
+    }).join('') + '</div></div>';
+  }
+  function tsSw(attr, label, on, tip) {
+    return '<div class="bf-ts-r bf-ts-l"' + (tip ? ' title="' + tip + '"' : '') + '><span>' + label + '</span><button type="button" class="bf-ts-sw" role="switch" aria-checked="' + !!on + '" aria-label="' + label + '" ' + attr + '><i></i></button></div>';
+  }
+  // what each bar can hold on this server, and whether it shows
+  function tsBar(key) {
+    var libs = S.views.map(function (v) { return { id: 'lib:' + v.Id, label: v.Name, off: key === 'top' && v.CollectionType !== 'boxsets' }; });
+    var all = [{ id: 'home', label: T('home') }].concat(key === 'top' ? [{ id: 'fav', label: T('favs') }] : [], libs, [{ id: 'search', label: T('search') }]);
+    if (key === 'side') {
+      if (S.user && S.user.Policy && S.user.Policy.IsAdministrator) all.push({ id: 'dash', label: T('dash') });
+      all.push({ id: 'menu', label: T('menu') });
+    }
+    var shown = barOrder(key, all).map(function (x) { return x.id; });
+    var h = all.map(function (it) { return tsSw('data-bar="' + key + '" data-id="' + esc(it.id) + '"', esc(it.label), shown.indexOf(it.id) >= 0); }).join('');
+    if (key === 'top' && !isTv()) h += tsSw('data-bar="top" data-id="clock"', T('tsClock'), clockOn());
+    return '<div><h3>' + T(key === 'top' ? 'tsTop' : 'tsSide') + '</h3>' + h + '</div>';
+  }
+  function tsBody() {
+    var pc = !isTv() && !isPhone(), a = accentNow(), h = '';
+    if (TS.tab === 'look') {
+      var known = SWATCH.some(function (x) { return x[0] === a; }), custom = TS.wheel || !known;
+      h += '<div class="bf-ts-c"><b>' + T('tsAccent') + '</b><div class="bf-ts-dots">' + SWATCH.map(function (x) {
+        var n = x[uiLang() === 'fr' ? 1 : 2]; return '<button type="button" data-set="accent" data-v="' + x[0] + '" title="' + n + '" aria-label="' + n + '" aria-pressed="' + (!custom && a === x[0]) + '" style="background-color:' + x[0] + '"></button>';
+      }).join('') + (isTv() ? '' : '<button type="button" class="bf-ts-rb" data-act="wheel" title="' + T('tsCustom') + '" aria-label="' + T('tsCustom') + '" aria-pressed="' + custom + '" aria-expanded="' + TS.wheel + '"></button>') + '</div></div>';
+      if (TS.wheel && !isTv()) h += '<div class="bf-ts-pick"><button type="button" class="bf-ts-wh" aria-label="' + T('tsCustom') + '"><i></i></button><div><label><span>' + T('tsLight') + '</span><input type="range" min="20" max="100" data-act="light"></label><label><span>Code</span><input type="text" data-act="hex" maxlength="7" spellcheck="false" autocomplete="off"></label></div></div>';
+      h += tsSeg('reach', T('tsReach'), [['standard', T('tsStd'), T('tsStdH')], ['wide', T('tsWide'), T('tsWideH')]], CFG.reach === 'wide' ? 'wide' : 'standard');
+      h += '<label class="bf-ts-r"><b>' + T('tsRadius') + '</b><input type="range" min="0" max="28" data-act="radius" value="' + (CFG.radius == null ? 16 : +CFG.radius) + '"><output>' + (CFG.radius == null ? 16 : +CFG.radius) + ' px</output></label>';
+      if (pc) h += tsSeg('play', T('tsPlay'), [['corner', T('tsCorner')], ['center', T('tsCenter')]], CFG.play === 'center' ? 'center' : 'corner');
+      if (pc) h += '<div>' + tsSw('data-sw="bars"', T('optBars'), CFG.bars !== false, T('optBarsH')) + (DESK_APP ? tsSw('data-sw="calm"', T('optFlat'), CFG.calm === true, T('optFlatH')) : '') + '</div>';
+    } else if (TS.tab === 'nav') h += tsBar('top') + tsBar('side');
+    else if (TS.tab === 'player') h += '<label class="bf-ts-r' + (CFG.nextEnd === true ? ' no' : '') + '" title="' + T('tsNextH') + '"><b>' + T('tsNext') + '</b><input type="range" min="3" max="60" data-act="next" value="' + nextSecs() + '"' + (CFG.nextEnd === true ? ' disabled' : '') + '><output>' + nextSecs() + ' s</output></label><div>' + tsSw('data-sw="nextEnd"', T('tsNextEnd'), CFG.nextEnd === true) + '</div>';
+    else h += '<div>' + tsSw('data-sw="hero"', T('tsHero'), CFG.hero !== false) + (pc ? tsSw('data-sw="back"', T('tsBack'), CFG.back !== false) : '') + '</div>';
+    return h;
+  }
+  function tsPaint() {
+    var b = TS.box; if (!b) return;
+    var a = D.activeElement, keep = a && b.contains(a) ? tsKey(a) : null, y = b.querySelector('.bf-ts-b').scrollTop;
+    [].forEach.call(b.querySelectorAll('[data-tab]'), function (t) { t.setAttribute('aria-pressed', t.getAttribute('data-tab') === TS.tab); });
+    b.querySelector('.bf-ts-b').innerHTML = tsBody();
+    b.querySelector('.bf-ts-b').scrollTop = y;
+    tsPick();
+    if (keep) { var n = [].filter.call(b.querySelectorAll('button,input,a'), function (x) { return tsKey(x) === keep; })[0]; if (n) n.focus({ preventScroll: true }); }
+  }
+  function tsKey(e) { return ['data-set', 'data-v', 'data-sw', 'data-bar', 'data-id', 'data-act', 'data-tab'].map(function (k) { return e.getAttribute(k) || ''; }).join('|') + e.className; }
+  function tsPick() {
+    var w = TS.box && TS.box.querySelector('.bf-ts-wh'); if (!w) return;
+    var c = hsv(accentNow()), k = w.firstChild, li = TS.box.querySelector('[data-act="light"]'), hx = TS.box.querySelector('[data-act="hex"]'), r = c[1] * 50, an;
+    if (c[1] >= .02) TS.hue = c[0];
+    an = TS.hue * Math.PI / 180;
+    k.style.left = 50 + Math.sin(an) * r + '%'; k.style.top = 50 - Math.cos(an) * r + '%'; k.style.backgroundColor = accentNow();
+    if (D.activeElement !== li) li.value = Math.round(c[2] * 100);
+    if (D.activeElement !== hx) hx.value = accentNow();
+  }
+  function tsSet(k, v) { if (window.__bfUser) window.__bfUser.set(k, v); }
+  function tsWheel(e, w) {
+    var r = w.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+    TS.hue = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360;
+    tsSet('accent', hex(TS.hue, Math.min(1, Math.sqrt(x * x + y * y) / (r.width / 2)), Math.max(.2, TS.box.querySelector('[data-act="light"]').value / 100)));
+    tsPick();
+  }
+  function tsOpen() {
+    if (TS.box) return;
+    newsDone();
+    TS.from = D.activeElement; TS.wheel = false;
+    var veil = el('div', 'bf-ts-v'), b = TS.box = el('div', 'bf-ts');
+    b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', T('tsOpen'));
+    var tabs = [['look', 'tsLook']].concat(isPhone() || !S.views.length || !D.getElementById('bf-rail') ? [] : [['nav', 'tsNav']], [['home', 'tsHome'], ['player', 'tsPlayer']]);
+    if (!tabs.some(function (t) { return t[0] === TS.tab; })) TS.tab = 'look';
+    b.innerHTML = '<div class="bf-ts-h"><h2>' + T('tsOpen') + '</h2><button type="button" class="bf-ts-x" data-act="close" title="' + T('close') + '" aria-label="' + T('close') + '">' + ic('close') + '</button></div>' +
+      '<div class="bf-ts-seg bf-ts-tabs" role="group" aria-label="' + T('tsOpen') + '">' + tabs.map(function (t) { return '<button type="button" data-tab="' + t[0] + '">' + T(t[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="bf-ts-b"></div><div class="bf-ts-f"><button type="button" data-act="reset" title="' + T('tsResetH') + '">' + T('tsReset') + '</button></div>';
+    D.body.appendChild(veil); D.body.appendChild(b); TS.veil = veil;
+    veil.addEventListener('click', tsClose);
+    b.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t) return;
+      var act = t.getAttribute('data-act'), k = t.getAttribute('data-set');
+      if (act === 'close') return tsClose();
+      if (act === 'reset') { TS.wheel = false; window.__bfUser.reset(); return tsPaint(); }
+      if (act === 'wheel') { TS.wheel = !TS.wheel; return tsPaint(); }
+      if (t.hasAttribute('data-tab')) { TS.tab = t.getAttribute('data-tab'); tsPaint(); b.querySelector('.bf-ts-b').scrollTop = 0; return; }
+      if (k) { if (k === 'accent') TS.wheel = false; tsSet(k, t.getAttribute('data-v')); return tsPaint(); }
+      if (t.hasAttribute('data-sw')) { tsSet(t.getAttribute('data-sw'), t.getAttribute('aria-checked') !== 'true'); return tsPaint(); }
+      if (t.hasAttribute('data-bar')) {
+        var nav = JSON.parse(JSON.stringify(CFG.nav || {})), bar = t.getAttribute('data-bar');
+        (nav[bar] = nav[bar] || {})[t.getAttribute('data-id')] = t.getAttribute('aria-checked') !== 'true';
+        tsSet('nav', nav); tsPaint();
+      }
+    });
+    b.addEventListener('input', function (e) {
+      var t = e.target, act = t.getAttribute('data-act');
+      if (act === 'radius') { tsSet('radius', +t.value); t.parentNode.querySelector('output').textContent = t.value + ' px'; }
+      if (act === 'next') { tsSet('next', +t.value); t.parentNode.querySelector('output').textContent = t.value + ' s'; }
+      if (act === 'light') { var c = hsv(accentNow()); tsSet('accent', hex(c[1] < .02 ? TS.hue : c[0], c[1], t.value / 100)); tsPick(); }
+      if (act === 'hex' && /^#?[0-9a-f]{6}$/i.test(t.value.trim())) { tsSet('accent', '#' + t.value.trim().replace('#', '').toLowerCase()); tsPick(); }
+    });
+    b.addEventListener('pointerdown', function (e) { var w = e.target.closest('.bf-ts-wh'); if (w) { try { w.setPointerCapture(e.pointerId); } catch (x) {} tsWheel(e, w); } });
+    b.addEventListener('pointermove', function (e) { var w = e.target.closest && e.target.closest('.bf-ts-wh'); if (w && e.buttons) tsWheel(e, w); });
+    // the remote's Back key, as Jellyfin passes it on
+    b.addEventListener('command', function (e) { if (e.detail && e.detail.command === 'back') { e.preventDefault(); e.stopPropagation(); tsClose(); } });
+    window.addEventListener('keydown', tsKeys, true);
+    tsPaint();
+    ApiClient.getCurrentUser().then(function (u) {   // administrators only: the way to the server's settings
+      if (!TS.box || !u || !u.Policy || !u.Policy.IsAdministrator) return;
+      var l = el('a', 'bf-ts-srv'); l.href = '#/configurationpage?name=Blackfrost'; l.textContent = T('tsServer'); l.addEventListener('click', function () { TS.from = null; tsClose(); });
+      TS.box.querySelector('.bf-ts-f').insertBefore(l, TS.box.querySelector('.bf-ts-f').firstChild);
+    }, function () {});
+    (isTv() ? b.querySelector('[data-tab]') : b.querySelector('.bf-ts-x')).focus({ preventScroll: true });
+    H.classList.add('bf-ts-on');
+  }
+  function tsClose() {
+    if (!TS.box) return;
+    window.removeEventListener('keydown', tsKeys, true);
+    TS.box.remove(); TS.veil.remove(); TS.box = null;
+    H.classList.remove('bf-ts-on');
+    if (TS.from && TS.from.isConnected) TS.from.focus({ preventScroll: true });
+  }
+  // up and down: the next line first, then what is closest on it
+  function tsNear(a, k, list) {
+    var mid = function (e) { var q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, m = mid(a), vert = /Up|Down/.test(k), sign = /Down|Right/.test(k) ? 1 : -1;
+    var c = list.filter(function (e) { var p = mid(e), d = (vert ? p.y - m.y : p.x - m.x) * sign; return e !== a && d > (vert ? 12 : 2) && (vert || Math.abs(p.y - m.y) < 12); });
+    if (vert && c.length) { var near = Math.min.apply(0, c.map(function (e) { return Math.abs(mid(e).y - m.y); })); c = c.filter(function (e) { return Math.abs(mid(e).y - m.y) < near + 12; }); }
+    return c.sort(function (p, q) { return Math.abs(mid(p).x - m.x) - Math.abs(mid(q).x - m.x); })[0];
+  }
+  function tsKeys(e) {
+    var b = TS.box, a = D.activeElement; if (!b) return;
+    var list = [].filter.call(b.querySelectorAll('button,input,a'), tvVis), i = list.indexOf(a);
+    if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') { e.preventDefault(); e.stopImmediatePropagation(); return tsClose(); }
+    if (e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus(); return; }
+    if (!/^Arrow/.test(e.key)) return;
+    if (a && a.classList.contains('bf-ts-wh')) {
+      var c = hsv(accentNow()), s = c[1]; if (s >= .02) TS.hue = c[0];
+      if (e.key === 'ArrowLeft') TS.hue = (TS.hue + 355) % 360; if (e.key === 'ArrowRight') TS.hue = (TS.hue + 5) % 360;
+      tsSet('accent', hex(TS.hue, Math.max(0, Math.min(1, s + (e.key === 'ArrowUp' ? .05 : e.key === 'ArrowDown' ? -.05 : 0))), c[2])); tsPick();
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    if (!isTv()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (a && a.type === 'range' && /Left|Right/.test(e.key)) { a.value = +a.value + (e.key === 'ArrowRight' ? 1 : -1); a.dispatchEvent(new Event('input', { bubbles: true })); return; }
+    var n = i < 0 ? list[0] : tsNear(a, e.key, list);
+    if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); }
+  }
+  // the bars again, with the new entries
+  function reNav() {
+    if (!D.getElementById('bf-rail')) return;
+    var sig = JSON.stringify([CFG.nav, CFG.top, CFG.side]);
+    if (reNav.sig === sig) return;
+    reNav.sig = sig;
+    ['bf-logo', 'bf-cap', 'bf-back', 'bf-rail'].forEach(function (id) { var n = D.getElementById(id); if (n) n.remove(); });
+    buildTop(); buildRail(); S.lastHash = null; sync(); ensureClock();
+  }
+  reNav.sig = JSON.stringify([CFG.nav, CFG.top, CFG.side]);
+  window.addEventListener('bf-cfg', function () {
+    applyLook(); applyPrefs(); rowArrows(); alignArrows(); bars(); reNav();
+    if (CFG.hero !== false && hero && route().home) { ensureHero(); S.peek = 0; }
+    window.dispatchEvent(new Event('resize'));
+  });
+
+  // the entry: a copy of one of the menu's own lines, so it looks the same on every version
+  function tsEntry() {
+    var menu = D.querySelector('#app-user-menu .MuiList-root'), dash = route().dash || /^#\/configurationpage/.test(location.hash);
+    if (menu && !dash && !menu.querySelector('.bf-ts-i')) {
+      var set = menu.querySelector('a[href*="mypreferencesmenu"]'), model = menu.querySelector('li.MuiMenuItem-root'), after = set;
+      if (!set || !model) return;
+      // below "Client settings", which only the apps have (a group of its own), else below Settings
+      var cs = menu.querySelector('svg[data-testid^="AppSettingsAlt"]');
+      if (cs && cs.closest('.MuiMenuItem-root')) after = cs.closest('.MuiMenuItem-root');
+      var li = model.cloneNode(true), tx = li.querySelector('.MuiListItemText-primary') || li.querySelector('.MuiListItemText-root') || li, sv = li.querySelector('svg');
+      li.classList.add('bf-ts-i'); li.classList.remove('Mui-focusVisible'); li.tabIndex = -1;
+      tx.textContent = T('tsOpen');
+      if (sv) sv.outerHTML = '<svg class="bf-ic" viewBox="0 0 24 24" aria-hidden="true">' + DROP + '</svg>';
+      var go = function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var bd = D.querySelector('#app-user-menu .MuiBackdrop-root');
+        if (bd) bd.click();
+        setTimeout(tsOpen, 60);
+      };
+      li.addEventListener('click', go);
+      li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') go(e); });
+      after.parentNode.insertBefore(li, after.nextSibling);
+    }
+    // TV: no such menu, the avatar opens the Settings page
+    var pg = isTv() && D.querySelector('#myPreferencesMenuPage:not(.hide)'), m2 = pg && pg.querySelector('.lnkDisplayPreferences');
+    if (m2 && !pg.querySelector('.bf-ts-i')) {
+      var a = m2.cloneNode(true), t2 = a.querySelector('.listItemBodyText'), i2 = a.querySelector('.material-icons');
+      a.classList.add('bf-ts-i'); a.classList.remove('lnkDisplayPreferences'); a.setAttribute('href', '#');
+      if (t2) t2.textContent = T('tsOpen');
+      if (i2) i2.className = i2.className.replace(/\btv\b|\bdisplay_settings\b/g, '').trim() + ' palette';
+      a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); tsOpen(); });
+      m2.parentNode.insertBefore(a, m2.nextSibling);
+    }
+  }
+
+  /* ---------- the note under the profile picture: shown until it is closed (or used), then never again for this
+     account, on any device: a mark is kept here and in the account's display preferences (a record of ours,
+     "blackfrost"; Jellyfin's own are not touched) ---------- */
+  var NW = { id: 'theme-settings', ask: false, show: false, el: null, uid: '' };
+  function newsKey() { return 'bf-news-' + ApiClient.getCurrentUserId(); }
+  function newsSeen() { try { return localStorage.getItem(newsKey()) === NW.id; } catch (x) { return true; } }
+  function newsDone() {
+    NW.show = false; NW.ask = true;
+    if (NW.el) { NW.el.remove(); NW.el = null; }
+    if (newsSeen()) return;
+    try { localStorage.setItem(newsKey(), NW.id); } catch (x) {}
+    var u = ApiClient.getCurrentUserId();
+    ApiClient.getDisplayPreferences('blackfrost', u, 'blackfrost').then(function (p) {
+      p.CustomPrefs = p.CustomPrefs || {}; p.CustomPrefs.news = NW.id;
+      return ApiClient.updateDisplayPreferences('blackfrost', p, u, 'blackfrost');
+    }).catch(function () {});
+  }
+  function news() {
+    if (!window.ApiClient || !ApiClient.getCurrentUserId || !ApiClient.getCurrentUserId() || isTv()) return;
+    var u = ApiClient.getCurrentUserId();
+    if (NW.uid !== u) { NW.uid = u; NW.ask = NW.show = false; if (NW.el) { NW.el.remove(); NW.el = null; } }
+    if (!NW.ask) {
+      NW.ask = true;
+      if (newsSeen()) return;
+      ApiClient.getDisplayPreferences('blackfrost', u, 'blackfrost').then(function (p) {
+        if (p && p.CustomPrefs && p.CustomPrefs.news === NW.id) { try { localStorage.setItem(newsKey(), NW.id); } catch (x) {} return; }
+        NW.show = NW.uid === u; news();
+      }, function () { NW.ask = false; });
+      return;
+    }
+    if (!NW.show) return;
+    var bt = D.querySelector('header.MuiAppBar-root button[aria-controls="app-user-menu"]'), r = route(), q = bt && bt.getBoundingClientRect();
+    var ok = q && q.width && r.chrome && !r.dash && !/^#\/configurationpage/.test(r.hash) && !H.classList.contains('bf-homewait') && !D.querySelector('.dialogContainer .dialog.opened');
+    if (!ok) { if (NW.el) NW.el.classList.add('off'); return; }
+    if (!NW.el) {
+      NW.el = el('div', 'bf-news', '<div><b>' + T('nwTitle') + '</b><p>' + T('nwText') + '</p></div><button type="button" class="bf-news-x" title="' + T('close') + '" aria-label="' + T('close') + '">' + ic('close') + '</button>');
+      NW.el.setAttribute('role', 'status');
+      NW.el.querySelector('.bf-news-x').addEventListener('click', newsDone);
+      D.body.appendChild(NW.el);
+    }
+    NW.el.classList.remove('off');
+    // under the picture, its arrow on the picture's middle, never past the window's edge
+    var w = NW.el.offsetWidth, mid = q.left + q.width / 2, x = Math.max(12, Math.min(innerWidth - w - 16, mid - w / 2));
+    NW.el.style.left = x + 'px'; NW.el.style.top = q.bottom + 12 + 'px'; NW.el.style.setProperty('--bf-nx', mid - x + 'px');
+  }
+  window.addEventListener('resize', function () { if (NW.show) news(); });
+  window.addEventListener('hashchange', function () { tsClose(); setTimeout(news, 80); });
+  bfWatch(function () { if (window.__bfUser) window.__bfUser.check(); tsEntry(); news(); });
+
+  /* ---------- next episode: Jellyfin's box counts down to the very end of the file. Here it counts down a few
+     seconds from the moment it shows (10, or this user's choice), then presses its own "Start now".
+     Time is read from Jellyfin's own count, so a pause holds it, and a jump in the film does not eat it. Left as it is:
+     autoplay off (no count is shown), "wait for the end", and SyncPlay, where every member's press would skip one ---------- */
+  function nextSecs() { var n = +CFG.next; return n >= 3 && n <= 60 ? Math.round(n) : 10; }
+  var NX = { box: null, left: 0, last: null, ok: false };
+  function nextUp() {
+    var b = D.querySelector('.upNextContainer.upNextDialog:not(.hide):not(.upNextDialog-hidden)'), t = b && b.querySelector('.upNextDialog-countdownText');
+    if (!t) { if (!b) NX.box = null; return; }
+    if (t.bfOurs) return;   // our own writing: Jellyfin makes a new element at each count
+    var m = /\d+/.exec(t.textContent); if (!m) return;
+    var end = +m[0];
+    if (NX.box !== b) {
+      NX.box = b; NX.left = nextSecs(); NX.last = end; NX.ok = false; NX.wait = CFG.nextEnd !== true;
+      var me = b;
+      if (CFG.nextEnd !== true) ApiClient.getJSON(ApiClient.getUrl('SyncPlay/List')).then(function (l) {
+        return ApiClient.getCurrentUser().then(function (u) { return (l || []).some(function (g) { return (g.Participants || []).indexOf(u.Name) >= 0; }); });
+      }).catch(function () { return false; }).then(function (group) { if (NX.box !== me) return; NX.ok = !group; NX.wait = false; var q = me.querySelector('.upNextDialog-countdownText'); if (q) { q.style.visibility = ''; nextUp(); } });
+    }
+    var d = NX.last - end; NX.last = end;
+    if (d > 0 && d <= 3) NX.left -= d;
+    t.style.visibility = NX.wait ? 'hidden' : '';   // no "30 s" for an instant before "10 s"
+    if (!NX.ok || NX.left >= end) return;
+    t.bfOurs = true;
+    t.textContent = t.textContent.replace(/\d+/, Math.max(0, NX.left));
+    if (NX.left <= 0) { NX.ok = false; var go = b.querySelector('.btnStartNow'); if (go) go.click(); }
+  }
+  bfWatch(function () {}, { always: true, now: nextUp });
+
   /* ---------- player: the episode list (InPlayerEpisodePreview) is for episodes only ----------
      its OSD button stays hidden (CSS) until the session says an episode is playing: html.bf-pep */
   function playerKind() {

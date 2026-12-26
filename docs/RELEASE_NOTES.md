@@ -1,3 +1,21 @@
+## Theme 1.0.9
+
+Theme only: installed from Blackfrost › Updates or at night, no new plugin version.
+
+- **Theme settings** in the profile menu (Settings page on TV): everyone picks their own accent colour, poster corners, Play button, scroll bars, bar entries, billboard and next-episode delay. The choices show at once and are kept on the device, per account; theme updates and the server's settings never replace them. Administrators also get a link to the server's settings. This replaces the "Theme" section of Settings › Display, whose choices are kept.
+- **Accent scope**: Standard (progress, selection, main button) or Extended (also secondary buttons, labels, hovers, menu icons, scroll bars), for the server or for oneself.
+- **Next episode**: it starts 10 seconds after the "next episode" box shows, instead of at the very end of the file. The delay (3 to 60 s, or the end of the episode) is in Theme settings › Player, and on the plugin page for the whole server. Not shortened in SyncPlay.
+- Fixed: with animations turned off in the system, "Start now" in that box did nothing.
+- A note under the profile picture tells about it, until it is closed; then never again for that account.
+- Posters: the green check and the red heart sit in the bottom right corner, and glide to their button when the pointer comes. No second check in the top corner any more; on phones and TV, where the card has no such button, it stays there, now centred in its disc.
+- Movies and Shows pages: the check is green instead of red, the heart is an outline until the title is a favourite, and both marks stay when the pointer leaves, as on the home page and on Favorites.
+- The zoom of a poster grows upwards, and its title is drawn above the zoom, the shadow and the backlight.
+- Buttons in the accent colour are see-through, with a thin ring.
+- Side bar: the entry of the current page, its tick and its glow follow the accent colour (lightened when it is too dark to be seen).
+- The accent colour also reaches the handles of the progress and volume bars, the loading ring, the frame of the field being typed in, keyboard focus, the selected entry of the side menu and the disc of a user without a picture.
+- Scroll bars of the page and of the rows are drawn by the theme: Jellyfin Desktop showed none. Drag the bar or click beside it.
+- The poster under the pointer has a backlight in the accent colour in every mode, and a thin line that fades towards the top. Both are half as strong as in 1.0.8.
+
 ## Theme 1.0.8
 
 Theme only: installed from Blackfrost › Updates or at night, no new plugin version.

@@ -4,7 +4,7 @@
   BLACKFROST_SOURCE=http://localhost:8099 <start jellyfin>
   tests/e2e.py <admin> <other user> <file with the password of both> [folder for screenshots]
 """
-import hashlib, http.server, json, pathlib, shutil, sys, tempfile, threading, urllib.request
+import hashlib, http.server, json, pathlib, shutil, sys, tempfile, threading, time, urllib.request
 from playwright.sync_api import sync_playwright
 
 ADMIN, OTHER, PWF = sys.argv[1:4]
@@ -204,7 +204,7 @@ with sync_playwright() as p:
     row = """()=>{var s=[...document.querySelectorAll('.homeSectionsContainer .emby-scroller')].filter(e=>e.offsetHeight).pop(),l=s.querySelector('.scrollSlider');
       if(!s.dataset.many){s.dataset.many=1;for(var i=0;i<14;i++)l.appendChild(l.querySelector('.card').cloneNode(true))}
       s.scrollIntoView({block:'center'});window.dispatchEvent(new Event('resize'));var c=[...l.querySelectorAll('.card')],b=s.previousElementSibling;
-      return {x:Math.round(s.scrollLeft),w:Math.round(c[1].getBoundingClientRect().left-c[0].getBoundingClientRect().left),bar:s.offsetHeight-s.clientHeight,arrows:b.classList.contains('bf-sbs')&&b.offsetHeight>0,jellyfin:document.querySelectorAll('.emby-scrollbuttons:not(.bf-sbs)').length}}"""
+      return {x:Math.round(s.scrollLeft),w:Math.round(c[1].getBoundingClientRect().left-c[0].getBoundingClientRect().left),bar:(n=>n&&n.classList.contains('bf-bar')?n.offsetWidth:0)(s.nextElementSibling),arrows:b.classList.contains('bf-sbs')&&b.offsetHeight>0,jellyfin:document.querySelectorAll('.emby-scrollbuttons:not(.bf-sbs)').length}}"""
     g.evaluate(row)
     g.wait_for_timeout(500)
     r0 = g.evaluate(row)
@@ -251,12 +251,12 @@ with sync_playwright() as p:
         ok("billboard title, " + name, t["gap"] >= 10 and t["lines"] >= 3 and (t["cut"] <= 1) == whole, t)
         shot(g, "5f-titre-" + ("entier" if whole else "coupe"))
     g.evaluate(row)
-    g.evaluate("()=>{localStorage.setItem('bf-prefs',JSON.stringify({bars:true}));window.dispatchEvent(new Event('resize'));document.body.appendChild(document.createElement('i'))}")
+    g.evaluate("()=>__bfUser.set('bars',true)")
     g.wait_for_timeout(700)
     r1 = g.evaluate(row)
     ok("bars shown: a bar, no arrows", r1["bar"] > 0 and not r1["arrows"], r1)
     shot(g, "5c-barre")
-    g.evaluate("()=>localStorage.removeItem('bf-prefs')")
+    g.evaluate("()=>__bfUser.reset()")
     ok("no New label", g.locator("[data-bf-new]").count() == 0)
     ok("random title", g.evaluate("()=>document.querySelector('.bf-kick').textContent").lower() == "à découvrir", g.evaluate("()=>document.querySelector('.bf-kick').textContent"))
     g.click(".bf-rail .bf-slot:last-child")
@@ -264,6 +264,244 @@ with sync_playwright() as p:
     ok("name shown as text", g.inner_text(".bf-wm") == "Ciné <b>", g.inner_text(".bf-wm"))
     shot(g, "5-theme-regle")
     ok("no script error", not g.errs, g.errs)
+
+    print("cards: watched and favourite marks")
+    bm, d = sign_in(p, ADMIN, size=(2560, 1440))
+    was = d.evaluate("""async()=>{var u=ApiClient.getCurrentUserId(),all=(await ApiClient.getItems(u,{Recursive:true,IncludeItemTypes:'Movie',SortBy:'SortName'})).Items,m=[];
+      // a translated title is not found by the search: keep those that are
+      for(var x of all)if(m.length<3&&(await ApiClient.getItems(u,{Recursive:true,IncludeItemTypes:'Movie',searchTerm:x.Name.split(' :')[0]})).Items.some(y=>y.Id===x.Id))m.push(x);
+      window.__set=async(i,p,f)=>{await (p?ApiClient.markPlayed(u,i,new Date()):ApiClient.markUnplayed(u,i));await ApiClient.updateFavoriteStatus(u,i,f)};
+      await __set(m[0].Id,true,true);await __set(m[1].Id,true,false);await __set(m[2].Id,false,false);
+      return {m:m.map(x=>[x.Id,x.UserData.Played,x.UserData.IsFavorite,x.Name]),v:(await ApiClient.getUserViews({},u)).Items.filter(x=>x.CollectionType==='movies')[0].Id}}""")
+    MARK = """id=>{var c=[...document.querySelectorAll('.page:not(.hide) .card[data-id="'+id+'"]')].filter(e=>e.offsetWidth)[0],B=c.querySelector('.cardScalable');
+      var m=(e,p)=>{var s=getComputedStyle(e,p);if(s.content!=='""'||s.display==='none'||s.position!=='absolute')return null;var B=c.querySelector('.cardScalable'),r=B.getBoundingClientRect(),z=r.width/B.offsetWidth,w=parseFloat(s.width),t=s.transform==='none'?0:new DOMMatrix(s.transform).m41;return [r.right-(parseFloat(s.right)+w/2-t)*z,r.bottom-(parseFloat(s.bottom)+w/2)*z,w*z,+s.opacity]};
+      var b=q=>{var i=c.querySelector(q),r=i.closest('button').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width,getComputedStyle(i).color]};
+      var pi=c.querySelector('.playedIndicator'),at=getComputedStyle(B,'::after');
+      return {check:m(c.querySelector('.cardPadder'),'::after'),heart:m(B,'::before'),bc:b('.cardOverlayButton-br :is(svg[data-testid=CheckIcon],.check)'),bh:b('.cardOverlayButton-br :is(svg[data-testid=FavoriteIcon],.favorite)'),corner:!!pi&&pi.offsetWidth>0,step:b('.cardOverlayButton-br button:nth-of-type(2) > *')[0]-b('.cardOverlayButton-br button:nth-of-type(1) > *')[0],edge:B.getBoundingClientRect().right,shown:[...c.querySelectorAll('.cardOverlayButton-br button')].map(x=>+getComputedStyle(x).opacity)}}"""
+    near = lambda a, b: a is not None and all(abs(a[i] - b[i]) < .6 for i in range(3))
+    GREEN, RED = "rgb(61, 220, 151)", "rgb(255, 77, 97)"
+    for where, h in (("Movies page", "#/movies?topParentId=%s&collectionType=movies" % was["v"]), ("search", None)):
+        for n, (i, _, _, name) in enumerate(was["m"]):
+            if h is None or n == 0:
+                if h is None:
+                    d.evaluate("()=>{location.hash='#/home'}")
+                    d.wait_for_timeout(2500)
+                d.evaluate("h=>{location.hash=h}", h or "#/search?query=" + name.split(" :")[0].replace(" ", "%20"))
+                d.wait_for_timeout(6000)
+            d.mouse.move(5, 1300)
+            d.wait_for_timeout(700)
+            r = d.evaluate(MARK, i)
+            corner = lambda m, slot: m is not None and m[3] == 1 and abs(r["edge"] - m[0] - m[2] / 2 - slot * r["step"]) < 16
+            ok("%s, %s: in the corner, check then heart" % (where, ("watched and favourite", "watched", "neither")[n]),
+               not r["corner"] and (corner(r["heart"], 0) and corner(r["check"], 1) and abs(r["heart"][0] - r["check"][0] - r["step"]) < 1 if n == 0
+                                    else corner(r["check"], 0) and r["heart"] is None if n == 1 else r["check"] is None and r["heart"] is None), r)
+            d.locator('.page:not(.hide) .card[data-id="%s"]:visible' % i).first.hover()
+            d.wait_for_timeout(60)
+            half = d.evaluate(MARK, i)
+            d.wait_for_timeout(900)
+            r = d.evaluate(MARK, i)
+            z = d.evaluate("""i=>{var c=[...document.querySelectorAll('.page:not(.hide) .card[data-id="'+i+'"]')].filter(e=>e.offsetWidth)[0],p=c.querySelector('.cardScalable'),t=c.querySelector('.cardText-first'),P=p.getBoundingClientRect(),T=t.getBoundingClientRect(),h=p.offsetHeight,x=document.elementFromPoint(T.left+T.width/2,T.top+2);return {over:(P.bottom-P.top)/h,below:(P.bottom-c.querySelector('.cardBox').getBoundingClientRect().top-parseFloat(getComputedStyle(c.querySelector('.cardBox')).paddingTop)-h)/h,z:getComputedStyle(t).zIndex,top:t.contains(x)||x===t}}""", i)
+            ok("   zoom upwards, title above it", z["over"] > 1.05 and z["below"] < .008 and z["z"] == "4" and z["top"], z)
+            ok("   under the pointer: glides to its button, then the button alone",
+               (n > 1 or near(r["check"], r["bc"]) and r["bc"][3] == GREEN and r["check"][3] == 0)
+               and (n > 0 or near(r["heart"], r["bh"]) and r["bh"][3] == RED and r["heart"][3] == 0)
+               and (n < 2 or r["bc"][3] not in (GREEN, RED) and r["bh"][3] not in (GREEN, RED))
+               and all(x == 1 for x in r["shown"]) and (n > 1 or half["check"][3] == 1 and half["shown"][0] == 0), (half, r))
+        if h:
+            shot(d, "6-marques")
+            c = d.locator('.page:not(.hide) .card[data-id="%s"]:visible' % was["m"][2][0]).first
+            c.hover()
+            d.wait_for_timeout(600)
+            c.locator('.cardOverlayButton-br button').first.click()
+            d.wait_for_timeout(1500)
+            d.mouse.move(5, 900)
+            d.wait_for_timeout(800)
+            r = d.evaluate(MARK, was["m"][2][0])
+            ok("marking as watched shows the check at once", r["check"] is not None and r["check"][3] == 1 and r["bc"][3] == GREEN, r)
+            d.evaluate("i=>__set(i,false,false)", was["m"][2][0])
+    ok("no script error", not d.errs, d.errs)
+    # drawn scroll bars: the page's, and a row's
+    d.evaluate("()=>localStorage.setItem('bf-prefs',JSON.stringify({bars:true}))")
+    d.set_viewport_size({"width": 1280, "height": 800})
+    reload(d, 7000)
+    d.evaluate("i=>{location.hash='#/details?id='+i}", was["m"][0][0])
+    d.wait_for_timeout(6000)
+    BAR = """()=>{var q=s=>[...document.querySelectorAll(s)].filter(e=>e.offsetWidth)[0],o=e=>{if(!e)return null;var r=e.getBoundingClientRect(),t=e.firstChild.getBoundingClientRect(),c=getComputedStyle(e.firstChild).backgroundColor;return {x:t.x,y:t.y,w:t.width,h:t.height,left:r.x,color:c}};
+      var b=q('.bf-bar:not(.bf-vbar):not(.off)');return {page:o(q('.bf-vbar:not(.off)')),row:o(b),at:b?b.previousElementSibling.scrollLeft:null,top:scrollY}}"""
+    v = d.evaluate(BAR)["page"]
+    ok("the page has its scroll bar", v is not None and v["h"] >= 48 and v["x"] + v["w"] >= 1279, v)
+    d.mouse.move(v["x"] + 7, v["y"] + 20)
+    d.mouse.down()
+    d.mouse.move(v["x"] + 7, 790, steps=6)
+    d.mouse.up()
+    ok("and it drags", d.evaluate("()=>Math.abs(document.documentElement.scrollHeight-innerHeight-scrollY)<2"), d.evaluate(BAR))
+    d.locator(".bf-bar:not(.bf-vbar):not(.off):visible").first.scroll_into_view_if_needed()
+    d.wait_for_timeout(500)
+    v = d.evaluate(BAR)["row"]
+    d.mouse.move(v["x"] + 30, v["y"] + 7)
+    d.mouse.down()
+    d.mouse.move(v["x"] + 130, v["y"] + 7, steps=6)
+    r = d.evaluate(BAR)
+    d.mouse.up()
+    ok("a row's bar starts at the row's edge and drags", abs(v["x"] - v["left"]) < 1 and r["at"] > 50 and abs(r["row"]["x"] - v["x"] - 100) < 2, (v, r))
+    ok("the entry of the page in the side bar takes the accent", d.evaluate("""()=>{var i=document.createElement('i');i.style.color='var(--bf-accent-fg)';document.body.appendChild(i);var a=getComputedStyle(i).color,e=document.querySelector('.bf-slot.on');i.remove();
+      return !!e&&getComputedStyle(e.querySelector('.bf-rb')).color===a&&getComputedStyle(e,'::before').backgroundColor===a}"""))
+    ok("the main button is see-through", d.evaluate("()=>{var e=[...document.querySelectorAll('.btnPlay')].filter(x=>x.offsetWidth)[0],s=getComputedStyle(e);return /0\\.42/.test(s.backgroundImage)&&/0\\.6/.test(s.backgroundColor)}"))
+    d.evaluate("async m=>{var u=ApiClient.getCurrentUserId();for(var x of m){await (x[1]?ApiClient.markPlayed(u,x[0],new Date()):ApiClient.markUnplayed(u,x[0]));await ApiClient.updateFavoriteStatus(u,x[0],x[2])}}", was["m"])
+    bm.close()
+
+    print("theme settings, each user's own")
+    CLEAN = "async()=>{var u=ApiClient.getCurrentUserId();Object.keys(localStorage).filter(k=>/^bf-(user|news|prefs)/.test(k)).forEach(k=>localStorage.removeItem(k));var x=await ApiClient.getDisplayPreferences('blackfrost',u,'blackfrost');delete x.CustomPrefs.news;await ApiClient.updateDisplayPreferences('blackfrost',x,u,'blackfrost')}"
+    ACC = "()=>getComputedStyle(document.documentElement).getPropertyValue('--bf-accent').trim()"
+    for who in (ADMIN, OTHER):
+        bt, d = sign_in(p, who, size=(1600, 900), ua="JellyfinDesktop/2.1.0-pre2 (Winnt; x86_64) Chrome/130.0.0.0")
+        if who != ADMIN:   # the theme is for the administrator alone at this point: open it to this one
+            d.context.route("**/Blackfrost/boot.js*", lambda r: r.fulfill(content_type="text/javascript", body=r.fetch().text().replace('"mode":"me"', '"mode":"all"', 1)))
+        d.evaluate(CLEAN)
+        reload(d, 8000)
+        n = d.evaluate("()=>{var e=document.querySelector('.bf-news'),b=document.querySelector('header.MuiAppBar-root button[aria-controls=app-user-menu]');if(!e)return null;var r=e.getBoundingClientRect(),q=b.getBoundingClientRect(),a=parseFloat(e.style.getPropertyValue('--bf-nx'));return {under:r.top-q.bottom,arrow:r.left+a-(q.left+q.width/2),right:innerWidth-r.right}}")
+        ok("the note sits under the profile picture", n and 0 < n["under"] < 30 and abs(n["arrow"]) < 1 and n["right"] >= 12, n)
+        reload(d, 8000)
+        ok("it stays until it is closed", d.locator(".bf-news:visible").count() == 1)
+        d.click(".bf-news-x")
+        d.wait_for_timeout(1500)
+        reload(d, 8000)
+        ok("closed: gone", d.locator(".bf-news").count() == 0)
+        d.evaluate("()=>localStorage.removeItem('bf-news-'+ApiClient.getCurrentUserId())")
+        reload(d, 8000)
+        ok("closed: not on another device either", d.locator(".bf-news").count() == 0)
+        base = d.evaluate(ACC)
+        menu = lambda: (d.locator('button[aria-controls="app-user-menu"]:visible').first.click(), d.wait_for_timeout(700))
+        menu()
+        t = d.evaluate("()=>[...document.querySelectorAll('#app-user-menu [role=menuitem]')].map(e=>e.className.includes('bf-ts-i')?'*':(e.getAttribute('href')||''))")
+        ok("the entry follows Settings", t.count("*") == 1 and "mypreferencesmenu" in t[t.index("*") - 1], t)
+        d.click(".bf-ts-i")
+        d.wait_for_timeout(700)
+        ok("server settings: administrators only", d.locator(".bf-ts-srv").count() == (1 if who == ADMIN else 0))
+        shot(d, "7-reglages-" + ("admin" if who == ADMIN else "autre"))
+        d.click('.bf-ts [data-set="accent"][data-v="#4aa8ff"]')
+        d.click('.bf-ts [data-set="reach"][data-v="wide"]')
+        d.click('.bf-ts [data-set="play"][data-v="center"]')
+        d.click('.bf-ts [data-sw="calm"]')
+        st = "()=>{var c=document.documentElement.classList;return [getComputedStyle(document.documentElement).getPropertyValue('--bf-accent').trim(),c.contains('bf-wide'),c.contains('bf-playcorner'),c.contains('bf-flat')]}"
+        ok("each choice shows at once", d.evaluate(st) == ["#4aa8ff", True, False, True], d.evaluate(st))
+        d.click('.bf-ts [data-tab="nav"]')
+        bars = "()=>[...document.querySelectorAll('#bf-cap .bf-tab,.bf-rail .bf-slot')].map(e=>e.getAttribute('aria-label')||e.innerText)"
+        b0 = d.evaluate(bars)
+        d.locator('.bf-ts [data-bar="side"][data-id^="lib:"]').last.click()
+        d.wait_for_timeout(400)
+        b1 = d.evaluate(bars)
+        ok("an entry of the side bar goes, the order stays", len(b1) == len(b0) - 1 and [x for x in b0 if x in b1] == [x for x in b1], (b0, b1))
+        d.click('.bf-ts [data-tab="home"]')
+        d.click('.bf-ts [data-sw="hero"]')
+        d.wait_for_timeout(500)
+        ok("billboard off", d.locator("#bf-hero:visible").count() == 0)
+        d.keyboard.press("Escape")
+        ok("Escape closes", d.locator(".bf-ts").count() == 0)
+        reload(d, 8000)
+        ok("kept", d.evaluate(st) == ["#4aa8ff", True, False, True] and d.locator("#bf-hero:visible").count() == 0, d.evaluate(st))
+        # a new theme, or other settings on the server, change nothing for them
+        d.context.route("**/Blackfrost/boot.js*", lambda r: r.fulfill(content_type="text/javascript", body=r.fetch().text().replace('"mode":"me"', '"mode":"all"', 1).replace('"accent":"', '"reach":"standard","accent":"#00ff00","x":"', 1)))
+        reload(d, 8000)
+        ok("the server's settings do not replace them", d.evaluate(st) == ["#4aa8ff", True, False, True], d.evaluate(st))
+        # Jellyfin's apps have one more entry, "Client settings"
+        menu()
+        d.evaluate("()=>{var m=document.querySelector('#app-user-menu .MuiList-root');m.querySelector('.bf-ts-i').remove();var h=m.querySelector('hr'),i=m.querySelector('li.MuiMenuItem-root').cloneNode(true);i.id='cs';i.querySelector('svg').setAttribute('data-testid','AppSettingsAltIcon');h.after(i);i.after(h.cloneNode())}")
+        d.wait_for_timeout(500)
+        ok("in the apps, the entry follows Client settings", d.evaluate("()=>document.getElementById('cs').nextElementSibling.classList.contains('bf-ts-i')"))
+        d.click(".bf-ts-i")
+        d.wait_for_timeout(500)
+        d.click('.bf-ts [data-act="reset"]')
+        ok("reset: the server's again", d.evaluate(ACC) == "#00ff00" and d.evaluate("()=>localStorage.getItem('bf-user-'+ApiClient.getCurrentUserId())") is None, d.evaluate(ACC))
+        ok("no script error", not d.errs, d.errs)
+        bt.close()
+    bt, d = sign_in(p, ADMIN, layout="tv", size=(1920, 1080))
+    d.evaluate("()=>{location.hash='#/mypreferencesmenu'}")
+    d.wait_for_timeout(4000)
+    d.focus("#myPreferencesMenuPage .bf-ts-i")
+    d.keyboard.press("Enter")
+    d.wait_for_timeout(600)
+    at = "()=>['data-tab','data-set','data-act'].map(k=>document.activeElement.getAttribute(k)).filter(Boolean)[0]||document.activeElement.className"
+    seen = [d.evaluate(at)]
+    for _ in range(3):
+        d.keyboard.press("ArrowDown")
+        seen.append(d.evaluate(at))
+    ok("TV: the remote goes down line by line", seen == ["look", "accent", "reach", "radius"], seen)
+    v = d.evaluate("()=>document.activeElement.value")
+    d.keyboard.press("ArrowRight")
+    ok("TV: left and right move the slider", d.evaluate("()=>+document.activeElement.value") == int(v) + 1)
+    d.keyboard.press("Escape")
+    ok("TV: Back closes and returns to the entry", d.locator(".bf-ts").count() == 0 and "bf-ts-i" in d.evaluate("()=>document.activeElement.className"))
+    d.evaluate("()=>__bfUser.reset()")
+    bt.close()
+
+    print("next episode")
+    bt, d = sign_in(p, ADMIN)
+    eps = d.evaluate("""async()=>{var u=ApiClient.getCurrentUserId(),l=(await ApiClient.getItems(u,{Recursive:true,IncludeItemTypes:'Episode',SortBy:'SeriesSortName,ParentIndexNumber,IndexNumber'})).Items;
+      for(var i=0;i<l.length-1;i++)if(l[i].RunTimeTicks>=6e9&&l[i+1].SeriesId===l[i].SeriesId)return [l[i],l[i+1]].map(x=>[x.Id,x.RunTimeTicks/1e7,x.Name]);return null}""")
+    if not eps:
+        print("  (skipped: needs two episodes in a row, the first of 10 minutes or more)")
+    else:
+        BOX = "()=>{var b=document.querySelector('.upNextContainer.upNextDialog:not(.hide):not(.upNextDialog-hidden)'),t=b&&b.querySelector('.upNextDialog-countdownText');return t&&t.style.visibility!=='hidden'?+/\\d+/.exec(t.textContent)[0]:null}"
+
+        def episode(left):
+            d.evaluate("i=>{location.hash='#/details?id='+i}", eps[0][0])
+            d.wait_for_timeout(5000)
+            d.locator(".btnPlay:visible, .btnReplay:visible").first.click()
+            d.wait_for_selector("video", timeout=20000)
+            d.wait_for_timeout(3000)
+            d.evaluate("t=>{document.querySelector('video').currentTime=t}", eps[0][1] - left)
+            for _ in range(60):
+                if d.evaluate(BOX) is not None:
+                    return time.time()
+                d.wait_for_timeout(100)
+            return None
+
+        playing = "async i=>(await ApiClient.getJSON(ApiClient.getUrl('Sessions'))).some(s=>s.DeviceId===ApiClient.deviceId()&&s.NowPlayingItem&&s.NowPlayingItem.Id===i)"
+
+        def wait_next(limit):
+            t0 = time.time()
+            while time.time() - t0 < limit:
+                if d.evaluate(playing, eps[1][0]):
+                    return True
+                d.wait_for_timeout(250)
+            return False
+        d.evaluate("()=>__bfUser.reset()")
+        t0 = episode(29)
+        first = d.evaluate(BOX)
+        ok("the count starts at 10 s, not at the end of the file", t0 and first in (9, 10), first)
+        d.wait_for_timeout(1500)
+        d.evaluate("()=>document.querySelector('video').pause()")
+        d.wait_for_timeout(900)
+        a = d.evaluate(BOX)
+        d.wait_for_timeout(3000)
+        ok("a pause holds it", d.evaluate(BOX) == a and a < 10, (a, d.evaluate(BOX)))
+        d.evaluate("()=>document.querySelector('video').play()")
+        ok("then the next episode plays, before the end", wait_next(14), time.time() - t0)
+        ok("one episode forward, not two", d.evaluate(playing, eps[1][0]))
+        d.go_back()
+        d.wait_for_timeout(2500)
+        d.evaluate("()=>__bfUser.set('next',4)")
+        t0 = episode(29)
+        ok("own delay: 4 s", t0 and d.evaluate(BOX) in (3, 4) and wait_next(9), d.evaluate(BOX))
+        d.go_back()
+        d.wait_for_timeout(2500)
+        d.evaluate("()=>__bfUser.set('nextEnd',true)")
+        t0 = episode(29)
+        ok("wait for the end: Jellyfin's own count", t0 and d.evaluate(BOX) > 20 and not wait_next(8), d.evaluate(BOX))
+        d.locator(".upNextDialog .btnHide").click()
+        d.wait_for_timeout(1000)
+        ok("Hide closes the box", d.evaluate(BOX) is None)
+        d.go_back()
+        d.wait_for_timeout(2000)
+        d.evaluate("()=>__bfUser.reset()")
+        ok("no script error", not d.errs, d.errs)
+    bt.close()
+    if eps:   # no transitions in the system: the box waits for the end of its fade before it starts the episode
+        bt, d = sign_in(p, ADMIN, still=True)
+        t0 = episode(29)
+        ok("with animations off too", t0 and wait_next(16))
+        bt.close()
 
     print("Jellyfin Desktop: reduced effects")
     # the name the app really gives (SystemComponent::getUserAgent), not a class set by the test
@@ -282,7 +520,9 @@ with sync_playwright() as p:
       return {zoom:s.transform,dim:[...c.parentNode.children].filter(x=>getComputedStyle(x).opacity!=='1').length,slow:slow.slice(0,5),run:document.getAnimations().filter(a=>a.playState==='running').length}}""")
     ok("no zoom, no fade, nothing that lasts", fx["zoom"] == "none" and fx["dim"] == 0 and not fx["slow"] and fx["run"] == 0, fx)
     lit = d.evaluate("()=>{var i=document.createElement('i');i.style.color='var(--bf-accent)';document.body.appendChild(i);var a=getComputedStyle(i).color;i.remove();return [a,getComputedStyle(document.querySelector('.card:hover .cardScalable')).boxShadow]}")
-    ok("a 1 px line and a backlight in the accent colour", lit[0] + " 0px 0px 0px 1px" in lit[1] and lit[1].count(lit[0][4:-1]) == 3, lit)
+    ok("a backlight in the accent colour, half strength", all("rgba(" + lit[0][4:-1] + ", " + a in lit[1] for a in ("0.25)", "0.14)")) and "1px" not in lit[1], lit)
+    ring = d.evaluate("()=>{var s=getComputedStyle(document.querySelector('.card:hover .cardPadder'),'::before');return [s.borderTopWidth,s.borderTopColor,s.opacity,(s.maskImage||s.webkitMaskImage).slice(0,60)]}")
+    ok("a 1 px line that fades towards the top", ring[0] == "1px" and lit[0][4:-1] in ring[1] and ring[2] == "1" and "gradient" in ring[3], ring)
     shot(d, "5e-sans-effets")
     d.evaluate(row)
     d.wait_for_timeout(500)
@@ -441,7 +681,10 @@ with sync_playwright() as p:
     print("languages")
     settings(g)
     tab(g, "lang")
-    g.wait_for_timeout(800)
+    try:   # slow with hundreds of devices, as a server that ran these tests often
+        g.wait_for_selector(".bfs [data-dev]", timeout=15000)
+    except Exception:
+        pass
     ok("devices listed", g.locator(".bfs [data-dev]").count() > 0)
     n = "()=>[...document.querySelectorAll('.bfs .dev')].filter(r=>!r.hidden).length"
     total = g.evaluate(n)

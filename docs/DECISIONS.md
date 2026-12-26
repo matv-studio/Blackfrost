@@ -60,3 +60,32 @@ Demande de l'utilisateur. Bord droit du titre à 65 % ; les deux derniers mots d
 
 ## D20 - « Effets réduits », avec le halo (26/12/2026)
 Demande de l'utilisateur. L'option ne sert plus à éviter les carrés noirs : elle change de nom, et le halo à la couleur d'accent (contour 1 px, demi-intensité) revient sur la carte survolée.
+
+## D21 - Coche et cœur dans l'angle, puis vers leur bouton (26/12/2026)
+Demande de l'utilisateur. Une seule coche et un seul cœur : hors survol dans l'angle en bas à droite (coche puis cœur), au survol ils glissent vers leur bouton, qui prend le relais à l'arrivée. La coche en haut ne reste que là où la carte n'a pas ce bouton (téléphone, TV). Effets réduits : opacité du trait et du halo divisée par deux.
+
+## D22 - Boutons semi-transparents (26/12/2026)
+Demande de l'utilisateur : la couleur pleine ne lui plaît pas. `--bf-btn` : accent à 42 % sur un fond sombre à 60 %, texte blanc, anneau fin (`--bf-btn-ring`). Pas de flou, coûteux dans l'application. Restent pleins : barres de progression, cases cochées, focus des boutons de dialogue sur TV (seul repère à distance).
+
+## D23 - Barres de défilement dessinées par le thème (26/12/2026)
+Celles du moteur s'affichent dans Chromium mais pas dans Jellyfin Desktop (vu par l'utilisateur ; rien dans le code de l'application ne les masque, cause non trouvée). `.bf-bar` : page et rangées, glisser et clic. Les menus et fenêtres gardent celles du moteur.
+
+## D24 - Ce qui suit l'accent (26/12/2026)
+Comme Netflix et YouTube, la couleur est réservée à la progression, à la sélection et à l'action principale. S'y ajoutent : curseurs, chargement, champ en saisie, focus clavier. Hors accent : cœur (rouge) et coche (vert), qui portent un sens ; focus sur TV, blanc pour rester lisible à distance.
+
+## D25 - Réglages de chacun (26/12/2026)
+Maquettes validées par l'utilisateur. « Paramètres du thème » dans le menu du profil (page Paramètres sur TV). Gardés dans le navigateur ou l'app, par compte : `localStorage bf-user-<compte>`, seulement ce qui a été choisi, posé par-dessus la configuration du serveur au démarrage (`blackfrost-boot.js`). Une mise à jour ne peut donc pas les remplacer. Contrepartie : ils ne suivent pas le compte d'un appareil à l'autre. « Réglages du serveur » : administrateurs seulement ; « Réinitialiser » : tous. L'ancienne section « Thème » de Paramètres › Affichage disparaît (doublon), ses choix (`bf-prefs`) restent lus.
+Barres : chacun montre ou cache des entrées, l'ordre reste celui du serveur, pour qu'une nouvelle bibliothèque trouve sa place.
+
+## D26 - Portée de l'accent (26/12/2026)
+Standard par défaut. Étendue (`html.bf-wide`) : boutons secondaires, « Nouveau », survols, icônes de menu, barres de défilement, sélection de texte, focus TV.
+
+## D27 - Annonce sous le profil (26/12/2026)
+Affichée jusqu'à la croix (ou jusqu'à l'ouverture des réglages), puis plus jamais pour ce compte, sur aucun appareil : marque dans `localStorage` et dans les préférences d'affichage du compte (enregistrement « blackfrost », séparé de ceux de Jellyfin). Pas sur TV : la télécommande n'atteint pas la croix. Pour une prochaine annonce, changer `NW.id`.
+
+## D28 - Épisode suivant après 10 s (26/12/2026)
+Jellyfin 12.4 n'a pas de réglage : l'encart arrive 30 à 40 s avant la fin (épisodes de 10 min ou plus), ou au début du générique si un segment « outro » va jusqu'au bout, puis attend la fin du fichier. Le thème compte 10 s (réglable) à partir de l'encart, sur le propre décompte de Jellyfin (une pause le suspend), puis presse « Lire maintenant ». Sans segment « outro », les 20 à 30 dernières secondes sont donc coupées ; « Masquer » les laisse voir. SyncPlay exclu : chaque membre presserait le bouton et sauterait un épisode. Applications natives (Android TV) : non concernées, elles n'utilisent pas l'interface web.
+
+## D29 - Zoom vers le haut, titre au-dessus (27/12/2026)
+Demande de l'utilisateur. Le point fixe du zoom passe à 92 % de la hauteur : l'affiche ne descend presque plus sur le titre (0,5 % au lieu de 3 %). Le titre est dessiné au-dessus du zoom, de l'ombre et du halo. L'annonce sous le profil se réduit à un titre et au chemin du menu, sans bouton.
+Halo à la couleur d'accent dans tous les modes, plus seulement en effets réduits ; contour de 1 px qui s'efface vers le haut selon une courbe (fort au pied, nul avant les coins du haut). Place au-dessus des rangées portée à 32 px (×k) : l'affiche agrandie y était coupée.
