@@ -24,7 +24,7 @@
   --bf-done: #3ddc97;
   --bf-done-glow: rgba(61,220,151,.45);
   --bf-r-card: 16px;
-  --bf-r-wide: calc(var(--bf-r-card) * 1.125 * var(--bf-k));   /* wide cards */
+  --bf-r-wide: calc(var(--bf-r-card) * 1.125);   /* wide cards (--bf-k is a length: not a factor here) */
   --bf-accent: #f5f5f4;       /* active tabs, main buttons, progress */
   --bf-accent-ink: #0a0a0b;   /* text on it */
   --bf-pill: 999px;

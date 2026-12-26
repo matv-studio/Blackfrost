@@ -526,7 +526,9 @@
       tabs.push({ id: 'lib:' + v.Id, href: libHref(v), label: v.Name, icon: libIcon(v), k: 'box', lib: v.Id, off: v.CollectionType !== 'boxsets' });
     });
     tabs.push({ id: 'search', href: '#/search', label: T('search'), icon: 'search', k: 'search', only: 1 });   // icon only
-    barOrder('top', tabs).forEach(function (t) {
+    var shown = barOrder('top', tabs), many = shown.length > 4;   // more than four: Home and Favorites keep their icon only
+    shown.forEach(function (t) {
+      if (many && (t.id === 'home' || t.id === 'fav')) t.only = 1;
       var a = el('a', t.only ? 'bf-tab bf-tab-ic' : 'bf-tab', ic(t.icon) + (t.only ? '' : '<span>' + esc(t.label) + '</span>'));
       if (t.only) { a.setAttribute('aria-label', t.label); a.title = t.label; }
       a.href = t.href; a.setAttribute('data-k', t.k); if (t.lib) a.setAttribute('data-lib', t.lib);

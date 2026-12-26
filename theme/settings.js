@@ -21,11 +21,23 @@ window.BlackfrostSettings = function (root, st) {
   var ICON = { home: 'M3 11l9-8 9 8M5 9.5V21h14V9.5', movies: 'M3 5h18v14H3zM8 5v14M16 5v14M3 12h18', tvshows: 'M3 7h18v12H3zM8 3l4 4 4-4', boxsets: 'M4 8h16v12H4zM6 4h12', lib: 'M3 6h7l2 2h9v11H3z', fav: 'M12 20C5 15 3 12 3 8.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.8C21 12 19 15 12 20z', search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l5 5', dash: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', menu: 'M4 6h16M4 12h16M4 18h16' };
   var FROST = 'M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17M9 4l3 3 3-3M9 20l3-3 3 3M3.5 10.6l4.1-1.1-1.1-4.1M20.5 13.4l-4.1 1.1 1.1 4.1M20.5 10.6l-4.1-1.1 1.1-4.1M3.5 13.4l4.1 1.1-1.1 4.1';
   function svg(d, w) { return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; }
-  var S = { tab: 'look', wheel: false, hue: 0, dirty: false, busy: false, views: [], lang: null }, C = {}, langs;
+  var S = { tab: 'look', wheel: false, hue: 0, dirty: false, busy: false, views: [], lang: null, find: '' }, C = {}, langs, applied;
   function take() {
     C = Object.assign({}, DEF, st.settings || {});
     langs = String(st.languages || '').split(/[,; ]+/).filter(Boolean);
     S.wheel = !ACCENTS.some(function (a) { return a[0] === C.accent; });
+    applied = look4(st);
+  }
+  // what the clients show: when it changes, the page loads again so this browser shows it too
+  function look4(s) { return JSON.stringify([s.mode, s.settings || {}, s.theme.id]); }
+  function again() {
+    try {
+      sessionStorage.setItem('bf-set', JSON.stringify({ tab: S.tab, y: window.pageYOffset, find: S.find }));
+      if (st.mode === 'me') localStorage.setItem('bf-only', '1'); else localStorage.removeItem('bf-only');   // the loader starts right away
+    } catch (x) {}
+    // the loader as the server gives it now, not a copy the browser was told to keep
+    var go = function () { location.reload(); };
+    fetch(ApiClient.getUrl('Blackfrost/boot.js'), { cache: 'reload' }).then(go, go);
   }
   // the bars: every entry this server has, in the saved order, new libraries after the others
   function barItems(key) {
@@ -100,11 +112,19 @@ window.BlackfrostSettings = function (root, st) {
       '<div class="r"><span>' + L('Traductions', 'Translations') + '<small>' + (Object.keys(l.counts || {}).map(function (k) { return esc(NAMES[k] || k) + ' : ' + l.counts[k].toLocaleString(); }).join(' · ') || L('aucune', 'none')) + '</small></span><button type="button" class="b2" data-act="run" title="' + L('Cherche les traductions manquantes', 'Fetches the missing translations') + '">' + (S.ran ? L('Lancé', 'Started') : L('Compléter', 'Fetch')) + '</button></div>' +
       '<label class="r"><span>' + L('Dossier', 'Folder') + '</span><input type="text" data-st="storagePath" value="' + esc(st.storagePath) + '" placeholder="' + esc(l.path) + '" title="' + L('Vide : le dossier du plugin. Il sert aussi quand celui-ci n’est pas accessible en écriture', 'Empty: the plugin’s folder. It is also used when this one cannot be written') + '"></label>' +
       (l.configuredPath && !l.usingConfiguredPath ? '<p class="warn">' + L('Ce dossier n’est pas utilisable ; celui du plugin sert à la place.', 'This folder cannot be used; the plugin’s folder is used instead.') + '</p>' : '') + '</div>';
-    h += '<div><h3 title="' + L('Automatique : la langue d’affichage signalée par l’appareil. L’app Android TV ne la signale pas : la choisir ici', 'Automatic: the display language the device reports. The Android TV app does not report it: choose it here') + '">' + L('Titres et résumés par appareil', 'Titles and summaries by device') + '</h3>' + (l.devices || []).map(function (d) {
-      return '<div class="r dev"><span><b>' + esc(d.name) + '</b><small>' + esc([d.app, d.user].filter(Boolean).join(' · ')) + '</small></span><select data-dev="' + esc(d.id) + '" aria-label="' + L('Langue de ', 'Language of ') + esc(d.name) + '">' +
+    h += '<div><h3 title="' + L('Automatique : la langue d’affichage signalée par l’appareil. L’app Android TV ne la signale pas : la choisir ici', 'Automatic: the display language the device reports. The Android TV app does not report it: choose it here') + '">' + L('Titres et résumés par appareil', 'Titles and summaries by device') + '</h3>' +
+      '<input type="text" class="find" data-act="find" value="' + esc(S.find) + '" placeholder="' + L('Rechercher un appareil ou un utilisateur', 'Search a device or a user') + '" aria-label="' + L('Rechercher un appareil ou un utilisateur', 'Search a device or a user') + '" autocomplete="off" spellcheck="false"><p class="mut none" role="status" hidden>' + L('Aucun résultat', 'No result') + '</p>' + (l.devices || []).map(function (d) {
+      return '<div class="r dev" data-find="' + esc(plain([d.name, d.app, d.user].filter(Boolean).join(' '))) + '"><span><b>' + esc(d.name) + '</b><small>' + esc([d.app, d.user].filter(Boolean).join(' · ')) + '</small></span><select data-dev="' + esc(d.id) + '" aria-label="' + L('Langue de ', 'Language of ') + esc(d.name) + '">' +
         opts([['', L('Automatique', 'Automatic') + (d.reported ? ' (' + (NAMES[d.reported] || d.reported) + ')' : '')], ['none', L('Langue de la bibliothèque', 'Library’s language')]].concat(langs.map(function (k) { return [k, NAMES[k] || k]; })), d.language || '') + '</select></div>';
     }).join('') + '</div>';
     return h;
+  }
+  // no accent, no capital: "televiseur" finds « Téléviseur »; every word typed must be there
+  function plain(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function sift() {
+    var words = plain(S.find).split(/\s+/).filter(Boolean), n = 0, rows = root.querySelectorAll('[data-find]'), none = root.querySelector('.none');
+    [].forEach.call(rows, function (r) { var t = r.getAttribute('data-find'), yes = words.every(function (w) { return t.indexOf(w) >= 0; }); r.hidden = !yes; if (yes) n++; });
+    if (none) none.hidden = n > 0 || !rows.length;
   }
   function cmp(a, b) { a = a.split('.'); b = b.split('.'); for (var i = 0; i < 3; i++) if (+a[i] !== +b[i]) return +a[i] - +b[i]; return 0; }
   function upd() {
@@ -128,9 +148,10 @@ window.BlackfrostSettings = function (root, st) {
     top = top.filter(function (o) { return o.id !== 'clock'; });
     var side = barItems('side').filter(function (o) { return o.on; }), foot = side.length;
     while (foot && /^(search|dash|menu)$/.test(side[foot - 1].id)) foot--;
+    var many = top.length > 4;   // as the theme: Home and Favorites keep their icon only
     function slot(o) { return '<span title="' + esc(o.label) + '"' + (o.id === 'home' ? ' class="on"' : '') + '>' + svg(ICON[o.icon] || ICON.lib, 2) + '</span>'; }
     var posters = [0, 1, 2, 3].map(function (i) { return '<div style="background:' + ['#3b4a57', '#5b3a36', '#38503f', '#4d4366'][i] + '">' + (C.badge && i < 2 ? '<b>' + L('Nouveau', 'New') + '</b>' : '') + '</div>'; }).join('');
-    return '<div class="pv" style="--a:' + C.accent + ';--l:' + (ink(C.accent) === '#0a0a0b' || Math.max.apply(0, rgb(C.accent)) > 150 ? C.accent : '#f5f5f4') + ';--i:' + ink(C.accent) + ';--r:' + C.radius * 0.55 + 'px"><div class="pt"><span class="lg">' + logoHtml(C.logo) + '</span><div class="cap">' + top.map(function (o) { return '<span' + (o.id === 'home' ? ' class="on"' : '') + '>' + (o.id === 'search' ? svg(ICON.search, 2) : esc(o.label)) + '</span>'; }).join('') + '</div><time>' + (clock ? '20:15' : '') + '</time></div>' +
+    return '<div class="pv" style="--a:' + C.accent + ';--l:' + (ink(C.accent) === '#0a0a0b' || Math.max.apply(0, rgb(C.accent)) > 150 ? C.accent : '#f5f5f4') + ';--i:' + ink(C.accent) + ';--r:' + C.radius * 0.55 + 'px"><div class="pt"><span class="lg">' + logoHtml(C.logo) + '</span><div class="cap">' + top.map(function (o) { return '<span' + (o.id === 'home' ? ' class="on"' : '') + '>' + (o.id === 'search' || (many && (o.id === 'home' || o.id === 'fav')) ? svg(ICON[o.icon], 2) : esc(o.label)) + '</span>'; }).join('') + '</div><time>' + (clock ? '20:15' : '') + '</time></div>' +
       '<div class="pb"><div class="rail">' + side.slice(0, foot).map(slot).join('') + '<u></u>' + side.slice(foot).map(slot).join('') + '</div><div class="pm">' + (C.hero ? '<div class="hero"><strong>' + L('Titre du film', 'Movie title') + '</strong><div><span class="on">' + (C.featured === 'resume' ? L('Reprendre', 'Resume') : L('Lecture', 'Play')) + '</span><span>' + L('Détails', 'Details') + '</span></div></div>' : '') +
       '<div class="ph"><strong>' + L('Ajouts récents', 'Recently added') + '</strong>' + (C.bars ? '' : '<span class="ar">' + svg('M15 6l-6 6 6 6', 2.4) + svg('M9 6l6 6-6 6', 2.4) + '</span>') + '</div><div class="ps">' + posters + '</div>' + (C.bars ? '<i class="bar"></i>' : '') + (C.hero ? '' : '<div class="ps">' + posters.replace(/<b>.*?<\/b>/g, '') + '</div>') + '</div></div></div>';
   }
@@ -145,11 +166,11 @@ window.BlackfrostSettings = function (root, st) {
     '.bfs .dots{display:flex;flex-wrap:wrap;gap:12px}.bfs .dots button{width:44px;height:44px;border-radius:50%;border:3px solid #101010;box-shadow:0 0 0 2px #3a3a3a}.bfs .dots [aria-pressed=true]{box-shadow:0 0 0 2px #00a4dc}.bfs .rainbow{background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}' +
     '.bfs .pick{display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding:20px;border-radius:8px;background:#1f1f1f}.bfs .pick>div{flex:1 1 9em;min-width:0;display:flex;flex-direction:column;gap:16px}.bfs .wheel{position:relative;flex:none;width:184px;height:184px;padding:0;border-radius:50%;touch-action:none;cursor:crosshair!important;background:radial-gradient(circle closest-side,#fff,rgba(255,255,255,0)),conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}.bfs .wheel i{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000;pointer-events:none}' +
     '.bfs .r{display:flex;align-items:center;gap:4px;min-height:54px;border-top:1px solid #2b2b2b}.bfs .r>span{flex:1;min-width:0}.bfs .r small{margin-left:12px;color:#a5a5a5;font-size:.87em}.bfs .off>span{color:#9a9a9a}.bfs .r em{font-style:normal;color:#7fd3ee;font-size:.93em}.bfs label.r{gap:16px}.bfs label.r>span{flex:0 0 6em}.bfs label.r input{flex:1}' +
-    '.bfs .dev{padding:10px 0;gap:16px}.bfs .dev small{display:block;margin:0}.bfs .dev select{flex:0 1 15em}@media(max-width:36em){.bfs .dev{flex-wrap:wrap}.bfs .dev>span,.bfs .dev select{flex:1 1 100%}}' +
+    '.bfs .find{width:100%;margin-bottom:12px}.bfs [hidden]{display:none!important}.bfs .none{padding:14px 0;border-top:1px solid #2b2b2b}.bfs .dev{padding:10px 0;gap:16px}.bfs .dev small{display:block;margin:0}.bfs .dev select{flex:0 1 15em}@media(max-width:36em){.bfs .dev{flex-wrap:wrap}.bfs .dev>span,.bfs .dev select{flex:1 1 100%}}' +
     '.bfs .ib{display:grid;place-items:center;width:44px;height:44px;padding:0;color:#b5b5b5}.bfs .ib svg{width:18px;height:18px}.bfs .sw{flex:none;width:52px;height:44px;padding:0 4px}.bfs .sw i{display:block;width:44px;height:24px;padding:3px;border-radius:12px;background:#555;transition:background .15s}.bfs .sw i::before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}.bfs .sw[aria-checked=true] i{background:#0089b8}.bfs .sw[aria-checked=true] i::before{transform:translateX(20px)}' +
     '.bfs .b1{min-height:46px;padding:0 24px;border-radius:6px;background:#00a4dc;color:#001a24;font-weight:700}.bfs .b2{min-height:44px;padding:0 14px;border:1px solid #4a4a4a!important;border-radius:6px}.bfs .b3{min-height:46px;padding:0 16px;color:#c8c8c8}.bfs .chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 16px;border-radius:22px;background:#2b2b2b}.bfs .chip svg{width:14px;height:14px}' +
     '.bfs .box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px;border-radius:8px;background:#1f1f1f}.bfs .box strong{display:block;font-size:1.3em;font-weight:600}.bfs .box small,.bfs .mut{color:#b5b5b5;margin:0}.bfs .mut a{color:#7fd3ee}.bfs .warn{color:#ffb74d!important;margin:0}.bfs .save{display:flex;gap:12px}' +
-    '.bfs .pv{overflow:hidden;border:1px solid #303030;border-radius:10px;background:#0a0a0b;color:#f5f5f4;font-size:11px}.bfs .pt{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;height:52px;padding:0 10px}.bfs .pt .lg{margin:auto;color:var(--l)}.bfs .cap{justify-self:center;display:flex;gap:2px;max-width:100%;overflow:hidden;padding:3px;border-radius:99px;border:1px solid #2a2a2d;background:#121214}.bfs .cap:empty{display:none}.bfs .cap span{display:flex;align-items:center;padding:5px 9px;border-radius:99px;color:#c4c4c2;font-weight:600;white-space:nowrap}.bfs .cap svg{width:12px;height:12px}.bfs .cap .on,.bfs .hero .on{background:var(--a)!important;color:var(--i)!important}.bfs .pt time{text-align:right;color:#c4c4c2}' +
+    '.bfs .pv{overflow:hidden;border:1px solid #303030;border-radius:10px;background:#0a0a0b;color:#f5f5f4;font-size:11px}.bfs .pt{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;height:52px;padding:0 10px}.bfs .pt .lg{margin:auto;color:var(--l)}.bfs .cap{justify-self:center;display:flex;gap:2px;max-width:100%;overflow:hidden;padding:3px;border-radius:99px;border:1px solid #2a2a2d;background:#121214}.bfs .cap:empty{display:none}.bfs .cap span{display:flex;align-items:center;padding:.45em .8em;border-radius:99px;color:#c4c4c2;font-weight:600;white-space:nowrap}.bfs .cap svg{width:1.1em;height:1.1em}.bfs .cap .on,.bfs .hero .on{background:var(--a)!important;color:var(--i)!important}.bfs .pt time{text-align:right;color:#c4c4c2}' +
     '.bfs .pb{display:grid;grid-template-columns:44px minmax(0,1fr);padding:0 10px 14px;min-height:360px}.bfs .rail{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:10px}.bfs .rail span{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;color:#a5a5a3}.bfs .rail .on{background:#2a2a2d;color:#f5f5f4}.bfs .rail svg{width:14px;height:14px}.bfs .rail u{flex:1}.bfs .pm{display:flex;flex-direction:column;gap:10px;min-width:0;padding-left:8px}' +
     '.bfs .hero{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;height:150px;padding:16px;border-radius:8px;background:#1d2730}.bfs .hero strong{font-size:26px;line-height:1}.bfs .hero div{display:flex;gap:6px}.bfs .hero span{padding:6px 12px;border-radius:99px;background:#33404b;font-weight:700}.bfs .ph{display:flex;justify-content:space-between;align-items:center;height:22px;font-size:14px}.bfs .ar{display:flex;gap:6px}.bfs .ar svg{width:22px;height:22px;padding:5px;border-radius:50%;background:#1b1b1e}' +
     '.bfs .ps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.bfs .ps div{position:relative;aspect-ratio:2/3;border-radius:var(--r)}.bfs .ps b{position:absolute;left:5px;bottom:5px;padding:2px 5px;border-radius:4px;background:#f5f5f4;color:#0a0a0b;font-size:10px}.bfs .bar{width:45%;height:4px;border-radius:2px;background:#3b3b3e}@media(prefers-reduced-motion:reduce){.bfs *{transition:none!important}}';
@@ -164,7 +185,7 @@ window.BlackfrostSettings = function (root, st) {
       return '<button type="button" data-tab="' + t[0] + '" aria-pressed="' + (S.tab === t[0]) + '">' + t[1] + '</button>';
     }).join('') + '</nav><div class="cols"><div class="main' + (pv ? '' : ' wide') + '">' + body + '<div class="save"><button type="button" class="b1" data-act="save"' + (S.dirty ? '' : ' disabled') + '>' + (S.saved && !S.dirty ? L('Enregistré', 'Saved') : L('Enregistrer', 'Save')) + '</button>' + (pv ? '<button type="button" class="b3" data-act="reset" title="' + L('Remet les réglages de cette rubrique à leur valeur d’origine', 'Puts the settings of this section back to their original value') + '">' + L('Valeurs d’origine', 'Defaults') + '</button>' : '') + '</div></div>' +
       (pv ? '<aside aria-label="' + L('Aperçu', 'Preview') + '"><small>' + L('Aperçu', 'Preview') + '</small><div class="pvx">' + preview() + '</div></aside>' : '') + '</div></div>';
-    knob();
+    knob(); sift(); fit();
     var f = sel && root.querySelector(sel); if (f) { f.focus({ preventScroll: true }); if (pos != null && f.type === 'text') try { f.setSelectionRange(pos, pos); } catch (x) {} }
   }
   function CSS_esc(s) { return String(s).replace(/["\\]/g, '\\$&'); }
@@ -175,16 +196,23 @@ window.BlackfrostSettings = function (root, st) {
     if (l !== D.activeElement) l.value = Math.round(h[2] * 100);
     if (x !== D.activeElement) x.value = C.accent;
   }
+  function fit() {   // many entries in the top bar: the preview's capsule gets smaller rather than cut
+    var c = root.querySelector('.cap'), s = 11;
+    while (c && s > 6 && c.scrollWidth > c.clientWidth + 1) { s -= 0.5; c.style.fontSize = s + 'px'; }
+  }
   function touched() {   // while typing or dragging: the preview and the button only
     S.dirty = true; var b = root.querySelector('[data-act="save"]'), p = root.querySelector('.pvx');
     if (b) { b.disabled = false; b.textContent = L('Enregistrer', 'Save'); }
     if (p) p.innerHTML = preview();
-    knob();
+    knob(); fit();
   }
   function change() { S.dirty = true; paint(); }
   function fail() { if (window.Dashboard && Dashboard.alert) Dashboard.alert(L('Le serveur n’a pas répondu. Rien n’a été changé.', 'The server did not answer. Nothing was changed.')); }
-  function loadLang() { return api('GET', 'Blackfrost/Status').then(function (r) { S.lang = r; if (S.tab === 'lang') paint(); }); }
+  function loadLang() { return api('GET', 'Blackfrost/Status').then(function (r) { S.lang = r; if (S.tab === 'lang') paint(); }, fail); }
   function fresh(r) { st = Object.assign(r, { mode: st.mode, settings: st.settings, autoUpdate: st.autoUpdate, languages: st.languages, translateTitles: st.translateTitles, storagePath: st.storagePath }); }
+
+  // another version of the theme is in use: load it, unless changes not saved yet would be lost
+  function shown() { if (JSON.parse(applied)[2] !== st.theme.id && !S.dirty) again(); else paint(); }
 
   /* ---------- actions ---------- */
   root.addEventListener('click', function (e) {
@@ -198,11 +226,11 @@ window.BlackfrostSettings = function (root, st) {
     if (g('bar')) { p = g('bar').split(':'); l = barItems(p[0]); l[+p[1]].on = !l[+p[1]].on; setBar(p[0], l); return change(); }
     if (g('move')) { p = g('move').split(':'); l = barItems(p[0]); var i = +p[1], j = i + +p[2], t = l[i]; l[i] = l[j]; l[j] = t; setBar(p[0], l); change(); var n = root.querySelector('[data-move="' + p[0] + ':' + j + ':' + p[2] + '"]'); if (n) n.focus({ preventScroll: true }); return; }
     if (g('rml')) { langs = langs.filter(function (x) { return x !== g('rml'); }); return change(); }
-    if (g('use')) { S.busy = true; return api('POST', 'Blackfrost/Theme/Use?id=' + encodeURIComponent(g('use'))).then(function (r) { S.busy = false; fresh(r); paint(); }, function () { S.busy = false; fail(); paint(); }); }
+    if (g('use')) { S.busy = true; return api('POST', 'Blackfrost/Theme/Use?id=' + encodeURIComponent(g('use'))).then(function (r) { S.busy = false; fresh(r); shown(); }, function () { S.busy = false; fail(); paint(); }); }
     k = g('act');
     if (k === 'wheel') { S.wheel = !S.wheel; S.hue = toHsv(C.accent)[0]; return paint(); }
     if (k === 'pick') return root.querySelector('input[type=file]').click();
-    if (k === 'check' || k === 'install') { S.busy = true; paint(); return api('POST', 'Blackfrost/Theme/Update?install=' + (k === 'install')).then(function (r) { S.busy = false; fresh(r); paint(); }, function () { S.busy = false; fail(); paint(); }); }
+    if (k === 'check' || k === 'install') { S.busy = true; paint(); return api('POST', 'Blackfrost/Theme/Update?install=' + (k === 'install')).then(function (r) { S.busy = false; fresh(r); shown(); }, function () { S.busy = false; fail(); paint(); }); }
     if (k === 'run') return ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks')).then(function (ts) { var t2 = ts.filter(function (x) { return x.Key === 'BlackfrostTranslate'; })[0]; return t2 && api('POST', 'ScheduledTasks/Running/' + t2.Id); }).then(function () { S.ran = true; paint(); }, fail);
     if (k === 'reset') {
       ({ look: ['logo', 'logoUrl', 'name', 'accent', 'radius', 'bars', 'flat'], nav: ['top', 'side'], home: ['hero', 'featured', 'badge', 'back', 'warn', 'warnAt', 'note', 'noteText'] })[S.tab].forEach(function (x) { C[x] = DEF[x]; });
@@ -212,8 +240,11 @@ window.BlackfrostSettings = function (root, st) {
       var pathWas = S.lang && S.lang.configuredPath, langWas = st.languages;
       st.languages = langs.join(','); st.settings = Object.assign({}, st.settings, C);
       api('POST', 'Blackfrost/Theme', { mode: st.mode, settings: st.settings, autoUpdate: st.autoUpdate, languages: st.languages, translateTitles: st.translateTitles, storagePath: st.storagePath || '' }).then(function () {
-        S.dirty = false; S.saved = true; paint();
-        if (S.lang) return (pathWas !== st.storagePath ? api('POST', 'Blackfrost/Reload') : Promise.resolve()).then(loadLang);
+        S.dirty = false; S.saved = true;
+        var reload = S.lang && pathWas !== st.storagePath ? api('POST', 'Blackfrost/Reload') : Promise.resolve();
+        if (look4(st) !== applied) return reload.then(again, again);
+        paint();
+        if (S.lang) return reload.then(loadLang);
       }).catch(function () { st.languages = langWas; fail(); });
     }
   });
@@ -221,6 +252,7 @@ window.BlackfrostSettings = function (root, st) {
     var t = e.target, k = t.getAttribute('data-k'), a = t.getAttribute('data-act');
     if (k && t.tagName === 'INPUT') { C[k] = t.type === 'range' ? +t.value : t.value; if (k === 'radius') t.parentNode.querySelector('output').textContent = t.value + ' px'; touched(); }
     if (t.getAttribute('data-st')) { st[t.getAttribute('data-st')] = t.value; touched(); }
+    if (a === 'find') { S.find = t.value; sift(); return; }
     if (a === 'light') { var h = toHsv(C.accent); C.accent = toHex(h[1] < 0.02 ? S.hue : h[0], h[1], t.value / 100); touched(); }
     if (a === 'hex' && /^#?[0-9a-f]{6}$/i.test(t.value.trim())) { C.accent = '#' + t.value.trim().replace('#', '').toLowerCase(); touched(); }
   });
@@ -252,6 +284,11 @@ window.BlackfrostSettings = function (root, st) {
     C.accent = toHex(S.hue, Math.max(0, Math.min(1, h[1] + (e.key === 'ArrowUp' ? 0.05 : e.key === 'ArrowDown' ? -0.05 : 0))), h[2]); touched();
   });
 
+  var back = null;
+  try { back = JSON.parse(sessionStorage.getItem('bf-set')); sessionStorage.removeItem('bf-set'); } catch (x) {}
+  if (back) { S.tab = back.tab; S.find = back.find || ''; S.saved = true; }
   take(); paint();
-  ApiClient.getUserViews({}, ApiClient.getCurrentUserId()).then(function (r) { S.views = r.Items || []; paint(); });
+  if (S.tab === 'lang') loadLang();
+  if (back && back.y) setTimeout(function () { window.scrollTo(0, back.y); }, 60);
+  ApiClient.getUserViews({}, ApiClient.getCurrentUserId()).then(function (r) { S.views = r.Items || []; paint(); }, fail);
 };
