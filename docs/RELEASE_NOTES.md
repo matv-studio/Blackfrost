@@ -1,3 +1,10 @@
+## Theme 1.0.6
+
+Theme only: installed from Blackfrost › Updates or at night, no new plugin version.
+
+- Fixed: "Display without effects" never turned on in Jellyfin Desktop, which the theme did not recognise. It now removes every zoom, fade, blur and transition; the card under the pointer gets a still backlight in the accent colour.
+- Billboard: a long title is shown whole as long as there is room above it.
+
 ## Theme 1.0.5
 
 Theme only: installed from Blackfrost › Updates or at night, no new plugin version.

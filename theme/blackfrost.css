@@ -954,13 +954,11 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
     font: 800 calc(96 * var(--bf-k))/1.14 var(--bf-display);
     letter-spacing: -.05em;
     text-shadow: 0 calc(4 * var(--bf-k)) calc(40 * var(--bf-k)) rgba(0,0,0,.35);
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: var(--bf-tl, none); -webkit-box-orient: vertical; overflow: hidden;
   }
   /* short screens (TV, low windows): set by the script when the text would reach the top bar */
   .bf-hero-in.bf-fit1 .bf-title { font-size: calc(64 * var(--bf-k)); }
   .bf-hero-in.bf-fit1 .bf-syn { -webkit-line-clamp: 1; }
-  .bf-hero-in.bf-fit2 .bf-syn { display: none; }
-  .bf-hero-in.bf-fit2 .bf-title { -webkit-line-clamp: 1; }
   .bf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6 * var(--bf-k)) calc(14 * var(--bf-k)); font-size: calc(14 * var(--bf-k)); color: var(--bf-paper-2); }
   .bf-meta > span { display: inline-flex; align-items: center; gap: calc(6 * var(--bf-k)); white-space: nowrap; }
   .bf-meta > span + span::before { content: ""; width: 3px; height: 3px; margin-right: calc(8 * var(--bf-k)); border-radius: 50%; background: var(--bf-fog); }
@@ -2838,7 +2836,7 @@ html.layout-mobile[data-theme="dark"] header.MuiAppBar-root::before { display: n
 }
 .layout-mobile #bf-mhero .bf-mh-in { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 10px; color: var(--bf-paper); text-align: left; }
 .layout-mobile #bf-mhero .bf-mh-k { margin: 0 0 6px; font: 700 10.5px/1.2 var(--bf-font); letter-spacing: .2em; text-transform: uppercase; color: var(--bf-paper-2); }
-.layout-mobile #bf-mhero .bf-mh-t { margin: 0; font: 800 28px/1.12 var(--bf-display); letter-spacing: -.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layout-mobile #bf-mhero .bf-mh-t { margin: 0; font: 800 28px/1.12 var(--bf-display); letter-spacing: -.03em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
 .layout-mobile #bf-mhero .bf-mh-m { margin: 6px 0 0; font-size: 13px; color: var(--bf-paper-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .layout-mobile #bf-mhero .bf-mh-m span + span::before { content: "·"; margin: 0 7px; color: var(--bf-fog); }
 .layout-mobile #bf-mhero .bf-mh-p { height: 3px; margin: 12px 0 0; width: 60%; border-radius: 2px; background: rgba(255,255,255,.22); overflow: hidden; }
@@ -2854,6 +2852,7 @@ html.layout-mobile[data-theme="dark"] header.MuiAppBar-root::before { display: n
 .layout-mobile #bf-mhero .bf-mh-det { background: rgba(255,255,255,.16); color: var(--bf-paper) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
 /* phone held sideways: the billboard as on the desktop (full width, text bottom-left over a left fade),
    and the library shortcuts row goes (the top bar already lists the libraries) */
+@media (orientation: landscape) and (max-height: 359px) { .layout-mobile #bf-mhero .bf-mh-t { font-size: 30px !important; } }
 @media (orientation: landscape) and (max-height: 600px) {
   .layout-mobile #bf-mhero.on { margin: -48px 0 22px; height: 100vh; min-height: 300px; border-radius: 0; box-shadow: none; }
   .layout-mobile #bf-mhero .bf-mh-img { background-position: center 25%; }
@@ -2863,7 +2862,7 @@ html.layout-mobile[data-theme="dark"] header.MuiAppBar-root::before { display: n
                 linear-gradient(0deg, #0a0a0b 0%, rgba(10,10,11,0) 40%);
   }
   .layout-mobile #bf-mhero .bf-mh-in { left: max(28px, env(safe-area-inset-left, 0px)); right: auto; width: min(52vw, 460px); bottom: 26px; }
-  .layout-mobile #bf-mhero .bf-mh-t { font-size: 40px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .layout-mobile #bf-mhero .bf-mh-t { font-size: 40px; -webkit-line-clamp: 3; }
   .layout-mobile #bf-mhero .bf-mh-a > * { height: 42px; }
   .layout-mobile:not(.bf-pmob) .homeSectionsContainer > .section0 { display: none !important; }
 }
@@ -3692,14 +3691,34 @@ html.bf-playcorner .cardOverlayContainer > .cardOverlayFab-primary:hover { trans
 
 /* html.bf-flat, continued: the squares also came on a card under the pointer (scaled on its own layer, its
    neighbours fading, the billboard cross-fading). Here nothing is scaled, faded or put on a layer of its own:
-   the card under the pointer gets a ring, its buttons come at once */
+   the card under the pointer gets a backlight, its buttons come at once */
 html.bf-flat .scrollSlider > .card, html.bf-flat .scrollSlider:hover > .card:not(:hover) { opacity: 1 !important; transition: none !important; }
 html.bf-flat .card .cardScalable, html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-img, html.bf-flat .bf-fv-card:hover .bf-fv-img {
   transform: none !important; transition: none !important; will-change: auto !important;
 }
-html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-card:hover .bf-fv-img { box-shadow: 0 0 0 2px var(--bf-paper) !important; }
+/* a backlight in the accent colour: drawn once with the card, in the same layer (nothing moves, nothing fades) */
+html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-card:hover .bf-fv-img {
+  box-shadow: 0 0 0 1px var(--bf-accent), 0 0 calc(8 * var(--bf-k)) 0 rgb(var(--bf-accent-rgb, 245 245 244) / .5), 0 0 calc(34 * var(--bf-k)) calc(4 * var(--bf-k)) rgb(var(--bf-accent-rgb, 245 245 244) / .275) !important;
+}
+/* room for it above the cards: the row cuts what leaves its box. The titles stay above that room, clickable */
+html.bf-flat.layout-desktop .emby-scroller { padding-top: calc(32 * var(--bf-k)) !important; margin-top: calc(-32 * var(--bf-k)) !important; }
+html.bf-flat.layout-desktop .sectionTitleContainer, html.bf-flat.layout-desktop .sectionTitle { position: relative; z-index: 1; }
 html.bf-flat .card .cardScalable > *, html.bf-flat .bf-fv-img > * { clip-path: none !important; transition: none !important; -webkit-filter: none !important; filter: none !important; will-change: auto !important; }
 html.bf-flat .card .cardScalable::before, html.bf-flat .card .cardScalable::after { transition: none !important; }
 html.bf-flat .scrollSlider { will-change: auto !important; }
 html.bf-flat .bf-l, html.bf-flat .bf-hero-in, html.bf-flat .bf-hero-in > * { transition: none !important; animation: none !important; }
 html.bf-flat .homeSectionsContainer > *, html.bf-flat #indexPage, html.bf-flat .bf-hero { animation-duration: 1ms !important; }
+/* and everything else: 1 ms rather than none, for the scripts that wait for the end of an effect. Spinners and
+   progress bars keep turning */
+html.bf-flat *:not([class*="spinner"]):not([class*="Progress"]), html.bf-flat *::before, html.bf-flat *::after {
+  transition-duration: 1ms !important; transition-delay: 0s !important;
+  animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  backdrop-filter: none !important;
+}
+html.bf-flat .bf-l { transform: none !important; }
+html.bf-flat .bf-hero-fade { display: none !important; }              /* a full-window layer redrawn while scrolling */
+html.bf-flat .bf-hero.ready .bf-hero-in { opacity: 1 !important; }
+html.bf-flat .bf-logo:hover, html.bf-flat .bf-back:hover, html.bf-flat .bf-slot:hover .bf-rb .bf-ic, html.bf-flat .bf-pri:hover, html.bf-flat .bf-chip:hover,
+html.bf-flat header.MuiAppBar-root button[aria-controls="app-user-menu"]:hover, html.bf-flat .bf-chip-recent a:hover, html.bf-flat .sectionTitleTextButton:hover .material-icons,
+html.bf-flat .bf-fv-play:hover, html.bf-flat .cardOverlayButton-br .cardOverlayButton:hover, html.bf-flat .cardOverlayContainer > .cardOverlayFab-primary:hover,
+html.bf-flat #itemDetailPage .btnPlay:hover, html.bf-flat .cardBox > .bf-sel:hover > .checkboxOutline { transform: none !important; }

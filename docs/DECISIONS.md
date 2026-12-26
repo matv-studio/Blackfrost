@@ -38,3 +38,9 @@ D7 ne suffisait pas : capture de l'utilisateur avec des carrés sur une carte su
 
 ## D13 - Bouton lecture en bas à gauche (26/12/2026)
 Demande de l'utilisateur. Bas aligné sur le bas des autres boutons, moitié plus grand qu'eux (sa demande, après un essai à leur taille) ; « Au centre » reste un choix.
+
+## D14 - « Affichage sans effets » ne s'était jamais activé (26/12/2026)
+Vu par l'utilisateur. Jellyfin Desktop s'annonce `JellyfinDesktop/…`, en un mot ; le thème cherchait « Jellyfin Desktop » ou `QtWebEngine`. Les constats « sans effet sur les carrés » de D7 et D12 ne valent donc rien : l'option n'a pas été essayée avant le thème 1.0.6. L'essai de bout en bout posait la classe lui-même et ne pouvait pas le voir ; il ouvre maintenant une session avec la vraie signature de l'application. L'option coupe désormais tous les effets (transitions, animations, flous, zooms, assombrissement au défilement), sauf les indicateurs de chargement. La carte survolée reçoit un contour de 1 px et un halo fixe discret à la couleur d'accent (demande de l'utilisateur) : dessiné une fois avec la carte, sans calque ni animation.
+
+## D15 - Titre du panneau d'accueil entier (26/12/2026)
+Demande de l'utilisateur. Le titre prend autant de lignes que la place le permet, puis une taille plus petite, et n'est coupé qu'en dernier recours.

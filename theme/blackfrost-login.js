@@ -46,7 +46,7 @@
      recomputed every frame (blur behind bars, drifting billboard, masks on scrolling rows) for flat ones ---------- */
   function bfLite() {
     var ua = navigator.userAgent || '', m = ua.match(/Chrom(?:e|ium)\/(\d+)/);
-    var app = !!window.NativeShell || /QtWebEngine|JellyfinMediaPlayer|Jellyfin Desktop|; wv\)/i.test(ua);
+    var app = !!window.NativeShell || /QtWebEngine|Jellyfin ?(?:Media ?Player|Desktop)|; wv\)/i.test(ua);
     var lite = app || (!!m && +m[1] < 100);
     var R = document.documentElement;
     if (R.classList.contains('bf-app') !== app) R.classList.toggle('bf-app', app);
@@ -112,7 +112,7 @@
   function isWeb() {
     if (window.NativeShell) return false;                                   // Jellyfin apps built on the web client
     if (H.classList.contains('layout-tv')) return false;                    // 10-foot layout (TV box, TV browser)
-    if (/QtWebEngine|JellyfinMediaPlayer|; wv\)|Tizen|Web0S|webOS|SMART-TV|SmartTV|HbbTV|AFT[A-Z]|Android TV|GoogleTV|CrKey|BRAVIA|MiBOX/i.test(UA)) return false;
+    if (/QtWebEngine|Jellyfin ?(?:Media ?Player|Desktop)|; wv\)|Tizen|Web0S|webOS|SMART-TV|SmartTV|HbbTV|AFT[A-Z]|Android TV|GoogleTV|CrKey|BRAVIA|MiBOX/i.test(UA)) return false;
     if (IOS && !/Safari\//.test(UA)) return false;                          // iOS app web view (Safari, Chrome, Firefox all say Safari/)
     try {
       var n = decodeURIComponent((window.ApiClient && window.ApiClient.appName && window.ApiClient.appName()) || '');

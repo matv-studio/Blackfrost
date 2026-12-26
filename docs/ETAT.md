@@ -2,7 +2,7 @@
 
 Mis à jour le 26/12/2026.
 
-- Plugin 1.0.1 et thème 1.0.5 : codés, essais de bout en bout passés sur un Jellyfin 12.4 de test (ordinateur, TV, téléphone).
+- Plugin 1.0.1 et thème 1.0.6 : codés, essais de bout en bout passés sur un Jellyfin 12.4 de test (ordinateur, TV, téléphone).
 - Mise à jour du thème 1.0.0 vers 1.0.1 vérifiée depuis le vrai dépôt GitHub.
 - Installé sur le serveur de l'utilisateur en « Seulement moi » le 26/12/2026 (plugin 1.0.0).
 

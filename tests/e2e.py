@@ -55,9 +55,9 @@ class H(http.server.BaseHTTPRequestHandler):
 threading.Thread(target=http.server.ThreadingHTTPServer(("localhost", 8099), H).serve_forever, daemon=True).start()
 
 
-def sign_in(p, user, layout="desktop", size=(1280, 900), dpr=1):
+def sign_in(p, user, layout="desktop", size=(1280, 900), dpr=1, ua=None):
     b = p.chromium.launch(args=["--no-sandbox"], ignore_default_args=["--hide-scrollbars"])
-    c = b.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=dpr, locale="fr-FR")
+    c = b.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=dpr, locale="fr-FR", user_agent=ua)
     c.add_init_script("localStorage.setItem('layout','%s')" % layout)
     g = c.new_page()
     g.errs = []
@@ -240,12 +240,15 @@ with sync_playwright() as p:
     q = g.evaluate(play)
     ok("play: centre", abs(q["mid"]) <= 1 and q["size"][0] > 1.5 * q["size"][1], q)
     g.evaluate("()=>document.documentElement.classList.add('bf-playcorner')")
-    g.evaluate("()=>document.documentElement.classList.add('bf-flat')")
-    g.wait_for_timeout(300)
-    fx = g.evaluate("()=>{var c=document.querySelector('.card:hover'),s=getComputedStyle(c.querySelector('.cardScalable'));return [s.transform,s.transitionDuration,[...c.parentNode.children].every(x=>getComputedStyle(x).opacity==='1')]}")
-    ok("without effects: no zoom, no fade", fx[0] == "none" and set(fx[1].split(", ")) == {"0s"} and fx[2], fx)
-    shot(g, "5e-sans-effets")
-    g.evaluate("()=>document.documentElement.classList.remove('bf-flat')")
+    ok("a browser keeps its effects", g.evaluate("()=>!document.documentElement.classList.contains('bf-flat')"))
+    # the title of the billboard: whole while there is room, clear of the top bar, cut only at the end
+    title = """t=>{var h=document.querySelector('.bf-title');window.scrollTo(0,0);h.textContent=t;window.dispatchEvent(new Event('resize'));return new Promise(r=>setTimeout(()=>{
+      var c=document.querySelector('.bf-cap').getBoundingClientRect(),b=h.getBoundingClientRect();r({cut:h.scrollHeight-h.clientHeight,lines:Math.round(h.clientHeight/parseFloat(getComputedStyle(h).lineHeight)),gap:Math.round(document.querySelector('.bf-hero-in').getBoundingClientRect().top-c.bottom)})},600))}"""
+    for name, text, whole in (("four lines", "Une très longue histoire du cinéma racontée par ses propres personnages en plusieurs actes", True), ("no room", "Un titre sans fin " * 40, False)):
+        t = g.evaluate(title, text)
+        ok("billboard title, " + name, t["gap"] >= 10 and t["lines"] >= 3 and (t["cut"] <= 1) == whole, t)
+        shot(g, "5f-titre-" + ("entier" if whole else "coupe"))
+    g.evaluate(row)
     g.evaluate("()=>{localStorage.setItem('bf-prefs',JSON.stringify({bars:true}));window.dispatchEvent(new Event('resize'));document.body.appendChild(document.createElement('i'))}")
     g.wait_for_timeout(700)
     r1 = g.evaluate(row)
@@ -259,6 +262,44 @@ with sync_playwright() as p:
     ok("name shown as text", g.inner_text(".bf-wm") == "Ciné <b>", g.inner_text(".bf-wm"))
     shot(g, "5-theme-regle")
     ok("no script error", not g.errs, g.errs)
+
+    print("Jellyfin Desktop: display without effects")
+    # the name the app really gives (SystemComponent::getUserAgent), not a class set by the test
+    b9, d = sign_in(p, ADMIN, ua="JellyfinDesktop/2.1.0-pre2 (Winnt; x86_64) Chrome/130.0.0.0")
+    ok("recognised", d.evaluate("()=>['bf-flat','bf-app','bf-lite'].every(c=>document.documentElement.classList.contains(c))"), d.evaluate("()=>document.documentElement.className"))
+    d.locator(".homeSectionsContainer .card:visible").last.scroll_into_view_if_needed()
+    d.locator(".homeSectionsContainer .card:visible").last.hover()
+    d.wait_for_timeout(200)
+    fx = d.evaluate("""()=>{var c=document.querySelector('.card:hover'),s=getComputedStyle(c.querySelector('.cardScalable'));
+      var slow=[...document.querySelectorAll('*')].filter(e=>!/spinner|Progress/.test(e.getAttribute('class')||'')&&[null,'::before','::after'].some(p=>{var s=getComputedStyle(e,p);return [s.transitionDuration,s.animationDuration].some(x=>x.split(', ').some(v=>parseFloat(v)>.001))||s.backdropFilter!=='none'})).map(e=>e.className);
+      return {zoom:s.transform,dim:[...c.parentNode.children].filter(x=>getComputedStyle(x).opacity!=='1').length,slow:slow.slice(0,5),run:document.getAnimations().filter(a=>a.playState==='running').length}}""")
+    ok("no zoom, no fade, nothing that lasts", fx["zoom"] == "none" and fx["dim"] == 0 and not fx["slow"] and fx["run"] == 0, fx)
+    lit = d.evaluate("()=>{var i=document.createElement('i');i.style.color='var(--bf-accent)';document.body.appendChild(i);var a=getComputedStyle(i).color;i.remove();return [a,getComputedStyle(document.querySelector('.card:hover .cardScalable')).boxShadow]}")
+    ok("backlight in the accent colour", lit[0] + " 0px 0px 0px 1px" in lit[1] and lit[1].count(lit[0][4:-1]) == 3, lit)
+    shot(d, "5e-sans-effets")
+    d.evaluate(row)
+    d.wait_for_timeout(500)
+    r2 = d.evaluate(row)
+    d.locator(".homeSectionsContainer .bf-sbs:visible").last.locator("button").nth(1).click(timeout=5000)
+    d.wait_for_timeout(1000)
+    ok("the arrows stay above the backlight's room", abs(d.evaluate(row)["x"] - r2["w"]) <= 1, (d.evaluate(row), r2))
+    d.click(".bf-rail .bf-slot:last-child")
+    d.wait_for_timeout(400)
+    ok("the menu opens and closes", d.locator(".bf-panel:visible").count() == 1)
+    d.keyboard.press("Escape")
+    d.wait_for_timeout(400)
+    d.locator(".homeSectionsContainer .card:visible").last.hover()
+    d.locator(".card:hover .cardOverlayButton-br button").last.click()
+    d.wait_for_timeout(700)
+    ok("a card's menu opens", d.locator(".actionSheet:visible, .MuiMenu-paper:visible").count() >= 1)
+    d.mouse.click(640, 80)   # Jellyfin's own menus do not close with Escape, with or without the effects
+    d.wait_for_timeout(700)
+    ok("and closes", d.locator(".actionSheet:visible, .MuiMenu-paper:visible").count() == 0)
+    d.evaluate("()=>{localStorage.setItem('bf-prefs',JSON.stringify({flat:false}))}")
+    reload(d, 8000)
+    ok("off: the effects are back", d.evaluate("()=>!document.documentElement.classList.contains('bf-flat')"))
+    ok("no script error in the app", not d.errs, d.errs)
+    b9.close()
 
     print("billboard off, defaults")
     settings(g)

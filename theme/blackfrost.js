@@ -86,7 +86,7 @@
      recomputed every frame (blur behind bars, drifting billboard, masks on scrolling rows) for flat ones ---------- */
   function bfLite() {
     var ua = navigator.userAgent || '', m = ua.match(/Chrom(?:e|ium)\/(\d+)/);
-    var app = !!window.NativeShell || /QtWebEngine|JellyfinMediaPlayer|Jellyfin Desktop|; wv\)/i.test(ua);
+    var app = !!window.NativeShell || /QtWebEngine|Jellyfin ?(?:Media ?Player|Desktop)|; wv\)/i.test(ua);
     var lite = app || (!!m && +m[1] < 100);
     var R = document.documentElement;
     if (R.classList.contains('bf-app') !== app) R.classList.toggle('bf-app', app);
@@ -95,8 +95,9 @@
   bfLite();
 
   /* ---------- the theme's own settings, kept on this device (Settings → Display → Theme) ----------
-     bars: scroll bars shown (off: ‹ › on the rows); flat: menus without fade or veil, desktop app only */
-  var DESK_APP = /QtWebEngine|JellyfinMediaPlayer|Jellyfin Desktop/i.test(navigator.userAgent || '');
+     bars: scroll bars shown (off: ‹ › on the rows); flat: no zoom, fade or veil, desktop app only */
+  // it says "JellyfinDesktop/2.1.0 (Winnt; x86_64) Chrome/130.0.0.0": in one word, and no QtWebEngine
+  var DESK_APP = !!window.jmpInfo || /QtWebEngine|Jellyfin ?(?:Media ?Player|Desktop)/i.test(navigator.userAgent || '');
   function prefs() { var p = {}; try { p = JSON.parse(localStorage.getItem('bf-prefs')) || {}; } catch (x) {} return { bars: p.bars == null ? CFG.bars !== false : p.bars, flat: p.flat == null ? CFG.flat !== false : p.flat }; }
   function setPref(k, v) {
     var p = {}; try { p = JSON.parse(localStorage.getItem('bf-prefs')) || {}; } catch (x) {}
@@ -1009,7 +1010,8 @@
     if (h > 120 && Math.abs(h - (S.peek || 0)) > 2) { S.peek = h; H.style.setProperty('--bf-row-peek', h + 'px'); fitHero(); }
   }
   // the billboard text sits on the first row; when the screen is short for it (TV, whose rows are tall,
-  // a low window) it would climb under the top bar: smaller title, then no synopsis, until it fits
+  // a low window) it would climb under the top bar: the title takes the lines it needs, then a smaller
+  // size, and is cut only when even that has no room left
   function fitHero() {
     var inn = hero && hero.classList.contains('ready') && hero.querySelector('.bf-hero-in');
     if (!inn) return;
@@ -1023,11 +1025,16 @@
       if (r.height && b > lim) lim = b;
     });
     lim += 16;
-    inn.classList.remove('bf-fit1', 'bf-fit2');
+    var ti = inn.querySelector('.bf-title');
+    inn.classList.remove('bf-fit1');
+    ti.style.removeProperty('--bf-tl');
     if (S.peek) H.style.setProperty('--bf-row-peek', S.peek + 'px');
     if (top() >= lim) return;
     inn.classList.add('bf-fit1');
-    if (top() < lim) inn.classList.add('bf-fit2');
+    if (top() < lim) {
+      var lh = parseFloat(getComputedStyle(ti).lineHeight) || 1;
+      ti.style.setProperty('--bf-tl', Math.max(1, Math.floor((ti.offsetHeight - (lim - top()) + 1) / lh)));
+    }
     // still too tall (a very low window): the first row moves down by what is missing, text and row together
     var miss = lim - top();
     if (miss > 0 && S.peek) H.style.setProperty('--bf-row-peek', Math.max(0, S.peek - Math.ceil(miss)) + 'px');
