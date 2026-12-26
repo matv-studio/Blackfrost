@@ -877,6 +877,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
     background: var(--bf-ink-3); color: var(--bf-paper) !important; text-decoration: none !important;
   }
   .bf-pn-ft img, .bf-av { width: calc(38 * var(--bf-k)); height: calc(38 * var(--bf-k)); border-radius: 50%; object-fit: cover; background: var(--bf-ink-2); }
+  .bf-pn-ft .bf-av { display: flex; align-items: center; justify-content: center; flex: none; font-size: calc(15 * var(--bf-k)); font-weight: 700; color: var(--bf-paper-2); }   /* no picture: the initial */
   .bf-pn-ft b { display: block; font-size: calc(14 * var(--bf-k)); font-weight: 600; }
   .bf-pn-ft span span { display: block; font-size: calc(12 * var(--bf-k)); color: var(--bf-fog); }
 
@@ -1785,9 +1786,9 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
     white-space: normal;
     text-shadow: 0 calc(4 * var(--bf-k)) calc(40 * var(--bf-k)) rgba(0,0,0,.35);
   }
-  .layout-desktop #itemDetailPage .nameContainer h1 a { color: inherit !important; }
+  .layout-desktop #itemDetailPage .nameContainer h1 a { color: inherit !important; font-weight: inherit !important; }   /* the series' name above a season or an episode: as heavy as any title */
   .layout-desktop #itemDetailPage .nameContainer h3 {
-    margin: 0;
+    margin: 0; padding: 0;      /* Jellyfin sets the season 1em in: on the title's left edge */
     font: 700 calc(12 * var(--bf-k))/1 var(--bf-font);
     letter-spacing: .2em;
     text-transform: uppercase;
@@ -1908,6 +1909,8 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   /* chips only: the ", " text between links and the label go */
   .layout-desktop #itemDetailPage .itemTags,
   .layout-desktop #itemDetailPage .itemExternalLinks { font-size: 0 !important; display: flex !important; flex-wrap: wrap; gap: calc(8 * var(--bf-k)) 0; }
+  .layout-desktop #itemDetailPage .itemTags { margin: calc(16 * var(--bf-k)) 0 0 !important; }
+  .layout-desktop #itemDetailPage .itemExternalLinks { margin: calc(10 * var(--bf-k)) 0 0 !important; }
   .layout-desktop #itemDetailPage .itemTags a,
   .layout-desktop #itemDetailPage .itemExternalLinks a {
     display: inline-block;
@@ -2081,6 +2084,7 @@ html.bf-playing header.MuiAppBar-root::after { content: none !important; }
   font-size: calc(13.5 * var(--bf-k));
   color: var(--bf-paper-2);
 }
+.videoOsdBottom .osdPositionText, .videoOsdBottom .osdDurationText { position: relative; top: calc(2 * var(--bf-k)); }   /* on the bar's own line */
 .videoOsdBottom .endsAtText { color: var(--bf-fog); }
 .videoOsdBottom .buttons .paper-icon-button-light {
   color: var(--bf-paper-2);
@@ -2442,7 +2446,7 @@ html:not(.bf-pep) #popupPreviewButton, html:not(.bf-pep) #previewPopup { display
    --------------------------------------------------------------------- */
 #searchTextInput {
   height: calc(64 * var(--bf-k));
-  padding: 0 calc(28 * var(--bf-k)) 0 calc(64 * var(--bf-k));
+  padding: 0 calc(28 * var(--bf-k)) 0 calc(70 * var(--bf-k));
   border-radius: var(--bf-pill);
   border: 0;
   background: var(--bf-ink-2);
@@ -2459,7 +2463,7 @@ html:not(.bf-pep) #popupPreviewButton, html:not(.bf-pep) #previewPopup { display
   .layout-desktop .searchfields-icon {
     position: absolute;
     left: calc(24 * var(--bf-k));
-    bottom: calc(17 * var(--bf-k));                /* centred on the 64px field, which sits at the bottom of its container */
+    bottom: calc(14.5 * var(--bf-k));              /* centred on the 64px field, which sits at the bottom of its container */
     z-index: 1;
     margin: 0 !important;
     color: var(--bf-fog);
@@ -2481,15 +2485,26 @@ html[data-theme="dark"] .MuiPopover-paper {
   border-radius: calc(16 * var(--bf-k)) !important;
   box-shadow: inset 0 0 0 1px var(--bf-hair-2), 0 calc(24 * var(--bf-k)) calc(60 * var(--bf-k)) rgba(0,0,0,.55) !important;
 }
-html[data-theme="dark"] .MuiMenu-list { padding: calc(6 * var(--bf-k)) !important; }
-html[data-theme="dark"] .MuiMenu-list .MuiMenuItem-root { min-height: calc(40 * var(--bf-k)); border-radius: calc(10 * var(--bf-k)); font-size: calc(14 * var(--bf-k)); }
-html[data-theme="dark"] .MuiMenu-list .MuiMenuItem-root:hover { background: rgba(255,255,255,.07); }
+/* (sort and view menus: a popover with a plain list in it) */
+html[data-theme="dark"] .MuiMenu-list, html[data-theme="dark"] .MuiPopover-paper > .MuiList-root { padding: calc(6 * var(--bf-k)) !important; }
+html[data-theme="dark"] .MuiMenu-list .MuiMenuItem-root, html[data-theme="dark"] .MuiPopover-paper > .MuiList-root > .MuiMenuItem-root { min-height: calc(40 * var(--bf-k)); border-radius: calc(10 * var(--bf-k)); font-size: calc(14 * var(--bf-k)); }
+html[data-theme="dark"] .MuiMenu-list .MuiMenuItem-root:hover, html[data-theme="dark"] .MuiPopover-paper > .MuiList-root > .MuiMenuItem-root:hover { background: rgba(255,255,255,.07); }
+/* filters: same ground as the other menus, the highlight of a heading inside the edges */
+html[data-theme="dark"] .MuiPopover-paper > .MuiAccordion-root { background: transparent !important; background-image: none !important; box-shadow: none !important; }
+html[data-theme="dark"] .MuiPopover-paper > .MuiAccordion-root:first-of-type { margin-top: calc(6 * var(--bf-k)); }
+html[data-theme="dark"] .MuiPopover-paper > .MuiAccordion-root:last-of-type { margin-bottom: calc(6 * var(--bf-k)); }
+html[data-theme="dark"] .MuiPopover-paper > .MuiAccordion-root .MuiAccordionSummary-root { width: calc(100% - 12 * var(--bf-k)); margin: 0 calc(6 * var(--bf-k)); padding: 0 calc(10 * var(--bf-k)); border-radius: calc(10 * var(--bf-k)); background: transparent; }
+.bf-sp-item .bf-ic { width: 1.5rem; height: 1.5rem; }   /* SyncPlay in the avatar's menu: the size of its neighbours */
+html[data-theme="dark"] .MuiPopover-paper > .MuiAccordion-root .MuiAccordionSummary-root:hover { background: rgba(255,255,255,.07); }
 .actionSheet, .dialog {                                        /* VERIFY: legacy "⋮" menus */
   border-radius: calc(20 * var(--bf-k)) !important;
   background: var(--bf-ink-2) !important;
   box-shadow: inset 0 0 0 1px var(--bf-hair-2), 0 calc(30 * var(--bf-k)) calc(80 * var(--bf-k)) rgba(0,0,0,.6) !important;
 }
-.actionSheetMenuItem { border-radius: calc(10 * var(--bf-k)) !important; }
+/* the highlight of a row stays clear of the menu's edges, its corners follow the menu's (20 − 6) */
+.actionSheetMenuItem { border-radius: calc(14 * var(--bf-k)) !important; }
+.actionSheet:not(#previewPopup) .actionSheetContent { padding: calc(6 * var(--bf-k)) 0 !important; }
+.actionSheet:not(#previewPopup) .actionSheetScroller { padding: 0 calc(6 * var(--bf-k)) !important; box-sizing: border-box; }
 .mdl-spinner__layer { border-color: var(--bf-paper) !important; }
 /* search: no "Suggestions" list (recent searches + genres stay) */
 .searchSuggestions { display: none !important; }
@@ -2663,9 +2678,9 @@ html.layout-mobile[data-theme="dark"] header.MuiAppBar-root::before { display: n
   white-space: normal;
   text-align: left;
 }
-.layout-mobile #itemDetailPage .nameContainer h1 a { color: inherit !important; }
+.layout-mobile #itemDetailPage .nameContainer h1 a { color: inherit !important; font-weight: inherit !important; }
 .layout-mobile #itemDetailPage .nameContainer h3 {
-  margin: 0;
+  margin: 0; padding: 0;
   font: 700 11px/1.2 var(--bf-font);
   letter-spacing: .18em;
   text-transform: uppercase;
@@ -2758,6 +2773,8 @@ html.layout-mobile[data-theme="dark"] header.MuiAppBar-root::before { display: n
 .layout-mobile #itemDetailPage .overview { margin: 0; font-size: 15px; line-height: 1.55; color: var(--bf-paper-2); }
 .layout-mobile #itemDetailPage .itemTags,
 .layout-mobile #itemDetailPage .itemExternalLinks { display: flex !important; flex-wrap: wrap; gap: 6px 0; font-size: 0 !important; }
+.layout-mobile #itemDetailPage .itemTags { margin: 14px 0 0 !important; }
+.layout-mobile #itemDetailPage .itemExternalLinks { margin: 10px 0 0 !important; }
 .layout-mobile #itemDetailPage .itemTags a,
 .layout-mobile #itemDetailPage .itemExternalLinks a {
   margin: 0 6px 0 0 !important;
@@ -2802,7 +2819,9 @@ html.layout-mobile[data-theme="dark"] header.MuiAppBar-root::before { display: n
 .layout-mobile .searchResults .sectionTitle { font-size: 19px; }
 
 /* dialogs are excluded: Jellyfin waits for their close animation to end before removing them */
-.layout-tv *:not(.dialog):not(.dialogBackdrop), .layout-tv *::before, .layout-tv *::after { animation: none !important; }
+/* the player's container keeps its opening animation (1 ms): Jellyfin waits for its end to start the video */
+.layout-tv .videoPlayerContainer { animation-duration: 1ms !important; }
+.layout-tv *:not(.dialog):not(.dialogBackdrop):not(.videoPlayerContainer), .layout-tv *::before, .layout-tv *::after { animation: none !important; }
 .layout-tv .card:focus .cardBox:not(.visualCardBox) .cardScalable,
 .layout-tv .card:focus .cardBox.visualCardBox {
   transform: scale(1.08);
@@ -2861,8 +2880,8 @@ html.layout-mobile[data-theme="dark"] header.MuiAppBar-root::before { display: n
     background: linear-gradient(90deg, rgba(10,10,11,.92) 0%, rgba(10,10,11,.6) 34%, rgba(10,10,11,0) 64%),
                 linear-gradient(0deg, #0a0a0b 0%, rgba(10,10,11,0) 40%);
   }
-  .layout-mobile #bf-mhero .bf-mh-in { left: max(28px, env(safe-area-inset-left, 0px)); right: auto; width: min(52vw, 460px); bottom: 26px; }
-  .layout-mobile #bf-mhero .bf-mh-t { font-size: 40px; -webkit-line-clamp: 3; }
+  .layout-mobile #bf-mhero .bf-mh-in { left: max(28px, env(safe-area-inset-left, 0px)); right: auto; width: min(52vw, 460px); bottom: 84px; }   /* clear of the floating bar */
+  .layout-mobile #bf-mhero .bf-mh-t { font-size: 34px; -webkit-line-clamp: 3; }
   .layout-mobile #bf-mhero .bf-mh-a > * { height: 42px; }
   .layout-mobile:not(.bf-pmob) .homeSectionsContainer > .section0 { display: none !important; }
 }
@@ -2928,6 +2947,20 @@ html.layout-mobile[data-theme="dark"] header.MuiAppBar-root::before { display: n
   background-color: rgba(255,255,255,.16) !important; color: var(--bf-paper) !important;
   box-shadow: 0 0 0 calc(2 * var(--bf-k)) var(--bf-paper) !important;
 }
+/* Jellyfin enlarges a focused button by a fifth: it ran into its neighbour and out of the margin */
+.bf-tv #itemDetailPage .detailButton:focus { transform: scale(1.05) !important; }
+.bf-tv #itemDetailPage .btnPlay:focus { background: var(--bf-accent) !important; color: var(--bf-accent-ink) !important; box-shadow: 0 0 0 calc(3 * var(--bf-k)) var(--bf-ink-1), 0 0 0 calc(5 * var(--bf-k)) var(--bf-paper) !important; }
+/* the round arrow stands in the middle of the taller TV bar, the page's name after it, not under it */
+.bf-tv.layout-desktop.bf-js.bf-chrome .bf-back { top: calc(20.5 * var(--bf-k)) !important; }
+.bf-tv.bf-chrome:not(.bf-home):not(.bf-playing):not(.bf-noback) .skinHeader .pageTitle { margin-left: calc(var(--bf-edge) + 48 * var(--bf-k)) !important; }
+/* full-screen menus: room for the focus ring of the first and last rows (the list cuts what leaves it) */
+.bf-tv .actionSheet:not(#previewPopup) .actionSheetScroller-tv { padding: calc(6 * var(--bf-k)) !important; }
+/* filters: the ring around a heading, not on its text, and inside the panel */
+.bf-tv .dialog .emby-collapsible-button { margin-left: calc(-14 * var(--bf-k)) !important; margin-right: calc(-14 * var(--bf-k)) !important; padding-left: calc(14 * var(--bf-k)) !important; padding-right: calc(14 * var(--bf-k)) !important; width: calc(100% + 28 * var(--bf-k)) !important; border-radius: calc(12 * var(--bf-k)) !important; }
+.bf-tv .dialog .emby-button:focus { transform: none !important; }
+.bf-tv .dialog .emby-collapsible-button { border-color: transparent !important; }
+.filterDialog .resetFilters { display: flex; align-items: center; justify-content: center; gap: .4em; border-radius: var(--bf-pill) !important; }
+.filterDialog .resetFilters > * { margin: 0 !important; }
 .bf-tv .emby-button.button-submit:focus, .bf-tv .emby-button.detailButton-primary:focus { background-color: var(--bf-accent) !important; color: var(--bf-accent-ink) !important; }
 .bf-tv .listItem:focus { outline: none; background: rgba(255,255,255,.1) !important; box-shadow: inset 0 0 0 calc(2 * var(--bf-k)) var(--bf-paper); border-radius: calc(12 * var(--bf-k)); }
 .bf-tv #bf-sortbar > button:focus:not(.on) { box-shadow: inset 0 0 0 calc(2 * var(--bf-k)) var(--bf-paper); }
@@ -3576,8 +3609,8 @@ html.bf-lite.layout-mobile .bf-ovf { -webkit-mask-image: none; mask-image: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *:not(.dialog):not(.dialogBackdrop), *::before, *::after { animation: none !important; transition: none !important; }
-  .dialog, .dialogBackdrop { animation-duration: 1ms !important; }
+  *:not(.dialog):not(.dialogBackdrop):not(.videoPlayerContainer), *::before, *::after { animation: none !important; transition: none !important; }
+  .dialog, .dialogBackdrop, .videoPlayerContainer { animation-duration: 1ms !important; }
 }
 
 /* =====================================================================

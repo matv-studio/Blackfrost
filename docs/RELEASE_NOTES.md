@@ -4,6 +4,10 @@ Theme only: installed from Blackfrost › Updates or at night, no new plugin ver
 
 - Fixed: "Display without effects" never turned on in Jellyfin Desktop, which the theme did not recognise. It now removes every zoom, fade, blur and transition; the card under the pointer gets a still backlight in the accent colour.
 - Billboard: a long title is shown whole as long as there is room above it.
+- Fixed: with the TV layout in a computer browser, or with animations turned off in the system, a film did not start.
+- Menus: the highlighted row stays clear of the edges and follows the corners (sort, view and filter menus too).
+- Alignment: season name over the title, tags and links, search icon, times in the player, page name on TV, focused Play button on TV, SyncPlay entry on phones, billboard on a phone held sideways.
+- Side panel: the initial when the user has no picture.
 
 ## Theme 1.0.5
 

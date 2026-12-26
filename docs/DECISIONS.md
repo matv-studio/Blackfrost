@@ -44,3 +44,9 @@ Vu par l'utilisateur. Jellyfin Desktop s'annonce `JellyfinDesktop/…`, en un mo
 
 ## D15 - Titre du panneau d'accueil entier (26/12/2026)
 Demande de l'utilisateur. Le titre prend autant de lignes que la place le permet, puis une taille plus petite, et n'est coupé qu'en dernier recours.
+
+## D16 - Ne jamais retirer l'animation du lecteur (26/12/2026)
+Jellyfin attend la fin de l'animation d'ouverture de `.videoPlayerContainer` pour lancer le film. La règle « aucune animation » (écran TV, ou effets d'animation coupés dans le système) la supprimait : le film ne démarrait pas. Les vraies TV étaient épargnées, Jellyfin n'y anime pas. Déjà présent dans l'ancien thème. Une règle générale raccourcit (1 ms), elle ne supprime pas.
+
+## D17 - Survol des menus (26/12/2026)
+Demande de l'utilisateur. La ligne survolée reste à 6 px des bords et son arrondi suit celui du menu : menus de Jellyfin, tri, vue, filtres.

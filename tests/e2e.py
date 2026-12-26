@@ -55,9 +55,9 @@ class H(http.server.BaseHTTPRequestHandler):
 threading.Thread(target=http.server.ThreadingHTTPServer(("localhost", 8099), H).serve_forever, daemon=True).start()
 
 
-def sign_in(p, user, layout="desktop", size=(1280, 900), dpr=1, ua=None):
+def sign_in(p, user, layout="desktop", size=(1280, 900), dpr=1, ua=None, still=False):
     b = p.chromium.launch(args=["--no-sandbox"], ignore_default_args=["--hide-scrollbars"])
-    c = b.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=dpr, locale="fr-FR", user_agent=ua)
+    c = b.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=dpr, locale="fr-FR", user_agent=ua, reduced_motion="reduce" if still else "no-preference")
     c.add_init_script("localStorage.setItem('layout','%s')" % layout)
     g = c.new_page()
     g.errs = []
@@ -291,6 +291,8 @@ with sync_playwright() as p:
     d.locator(".homeSectionsContainer .card:visible").last.hover()
     d.locator(".card:hover .cardOverlayButton-br button").last.click()
     d.wait_for_timeout(700)
+    edge = d.evaluate("""()=>{var m=document.querySelector('.actionSheet').getBoundingClientRect();return [...document.querySelectorAll('.actionSheetMenuItem')].filter(e=>{var r=e.getBoundingClientRect();return r.left-m.left<4||m.right-r.right<4||parseFloat(getComputedStyle(e).borderRadius)<8}).length}""")
+    ok("menu rows stay clear of its edges, rounded", edge == 0, edge)
     ok("a card's menu opens", d.locator(".actionSheet:visible, .MuiMenu-paper:visible").count() >= 1)
     d.mouse.click(640, 80)   # Jellyfin's own menus do not close with Escape, with or without the effects
     d.wait_for_timeout(700)
@@ -300,6 +302,22 @@ with sync_playwright() as p:
     ok("off: the effects are back", d.evaluate("()=>!document.documentElement.classList.contains('bf-flat')"))
     ok("no script error in the app", not d.errs, d.errs)
     b9.close()
+
+    print("a film starts")
+    # Jellyfin waits for the end of the player's opening animation: a rule that removes animations stops every film
+    for name, kw in (("desktop", {}), ("desktop, animations off in the system", {"still": True}), ("TV", {"layout": "tv", "size": (1920, 1080)}), ("phone", {"layout": "mobile", "size": (390, 844)})):
+        b8, v = sign_in(p, ADMIN, **kw)
+        film = v.evaluate("()=>ApiClient.getItems(ApiClient.getCurrentUserId(),{Recursive:true,IncludeItemTypes:'Movie',Fields:'MediaSources'}).then(r=>r.Items.filter(i=>i.RunTimeTicks>6e8)[0].Id)")
+        v.evaluate("i=>{location.hash='#/details?id='+i+'&serverId='+ApiClient.serverId()}", film)
+        v.wait_for_timeout(5000)
+        v.locator(".btnPlay:visible, .btnReplay:visible").first.click()
+        try:
+            v.wait_for_function("()=>{var x=document.querySelector('video');return /^#.video/.test(location.hash)&&x&&x.readyState>2&&!x.paused}", timeout=20000)
+        except Exception:
+            pass
+        st = v.evaluate("()=>{var x=document.querySelector('video');return [location.hash.slice(0,9),x&&x.readyState,x&&x.paused]}")
+        ok("plays: " + name, st[0] == "#/video" and st[1] and st[1] > 2 and not st[2], st)
+        b8.close()
 
     print("billboard off, defaults")
     settings(g)

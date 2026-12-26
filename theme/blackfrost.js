@@ -858,7 +858,7 @@
                     '<a class="bf-pn-i" href="#/metadata">' + ic('meta') + T('metaMgr') + '</a>';
     h += '</div>';
     var av = S.user && S.user.PrimaryImageTag ? ApiClient.getUserImageUrl(S.user.Id, { type: 'Primary', tag: S.user.PrimaryImageTag, maxWidth: 80 }) : '';
-    h += '<a class="bf-pn-ft" href="#/userprofile?userId=' + (S.user ? S.user.Id : '') + '">' + (av ? '<img src="' + av + '" alt="">' : '<span class="bf-av"></span>') +
+    h += '<a class="bf-pn-ft" href="#/userprofile?userId=' + (S.user ? S.user.Id : '') + '">' + (av ? '<img src="' + av + '" alt="">' : '<span class="bf-av">' + esc(((S.user && S.user.Name) || '').charAt(0).toUpperCase()) + '</span>') +
          '<span><b>' + esc(S.user ? S.user.Name : '') + '</b><span>' + T('profile') + '</span></span></a>';
     panel.innerHTML = h;
     panel.querySelector('.bf-pn-x').addEventListener('click', closePanel);
@@ -1865,7 +1865,7 @@
       if (model) {
         var li = model.cloneNode(true);
         li.classList.add('bf-sp-item');
-        var tx = li.querySelector('.MuiListItemText-root, .MuiTypography-root') || li;
+        var tx = li.querySelector('.MuiListItemText-primary') || li.querySelector('.MuiListItemText-root') || li;
         tx.textContent = 'SyncPlay';
         var svg = li.querySelector('svg');
         if (svg) svg.outerHTML = ic('groups');
