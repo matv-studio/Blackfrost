@@ -3672,3 +3672,34 @@ html.bf-nohero.layout-desktop.bf-js .homeSectionsContainer > [data-bf-top] {
 html.bf-noback .bf-back { display: none !important; }
 html.bf-nologo .bf-logo, html.bf-nologo .bf-mark { display: none !important; }
 .bf-cap:empty { display: none !important; }
+
+/* play button of the cards: bottom left, its lower edge level with the round buttons on the right, half as big again
+   (html.bf-playcorner, the default); in the centre otherwise */
+html.bf-playcorner .cardOverlayContainer > .cardOverlayFab-primary {
+  top: auto !important; left: calc(10 * var(--bf-k) + 1px) !important; bottom: calc(10 * var(--bf-k) + 1px) !important; right: auto !important;
+  width: calc(var(--bf-cb) * 1.5) !important; height: calc(var(--bf-cb) * 1.5) !important; min-width: 0; margin: 0 !important;
+  box-shadow: 0 calc(2 * var(--bf-k)) calc(8 * var(--bf-k)) rgba(0,0,0,.4);
+}
+html.bf-playcorner .cardOverlayFab-primary .cardOverlayButtonIcon { font-size: calc(var(--bf-ci) * 1.5 + 2px) !important; }
+html.bf-playcorner .cardOverlayContainer > .cardOverlayFab-primary:hover { transform: scale(1.08); }
+@media (min-width: 600px) {
+  html.bf-playcorner.layout-desktop .bf-fv-play {
+    left: calc(10 * var(--bf-k) + 1px); top: auto; bottom: calc(10 * var(--bf-k) + 1px); margin: 0;
+    width: calc(51 * var(--bf-k)); height: calc(51 * var(--bf-k)); box-shadow: 0 calc(2 * var(--bf-k)) calc(8 * var(--bf-k)) rgba(0,0,0,.4);
+  }
+  html.bf-playcorner.layout-desktop .bf-fv-play .bf-ic { width: calc(24 * var(--bf-k)); height: calc(24 * var(--bf-k)); margin-left: calc(2 * var(--bf-k)); }
+}
+
+/* html.bf-flat, continued: the squares also came on a card under the pointer (scaled on its own layer, its
+   neighbours fading, the billboard cross-fading). Here nothing is scaled, faded or put on a layer of its own:
+   the card under the pointer gets a ring, its buttons come at once */
+html.bf-flat .scrollSlider > .card, html.bf-flat .scrollSlider:hover > .card:not(:hover) { opacity: 1 !important; transition: none !important; }
+html.bf-flat .card .cardScalable, html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-img, html.bf-flat .bf-fv-card:hover .bf-fv-img {
+  transform: none !important; transition: none !important; will-change: auto !important;
+}
+html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-card:hover .bf-fv-img { box-shadow: 0 0 0 2px var(--bf-paper) !important; }
+html.bf-flat .card .cardScalable > *, html.bf-flat .bf-fv-img > * { clip-path: none !important; transition: none !important; -webkit-filter: none !important; filter: none !important; will-change: auto !important; }
+html.bf-flat .card .cardScalable::before, html.bf-flat .card .cardScalable::after { transition: none !important; }
+html.bf-flat .scrollSlider { will-change: auto !important; }
+html.bf-flat .bf-l, html.bf-flat .bf-hero-in, html.bf-flat .bf-hero-in > * { transition: none !important; animation: none !important; }
+html.bf-flat .homeSectionsContainer > *, html.bf-flat #indexPage, html.bf-flat .bf-hero { animation-duration: 1ms !important; }

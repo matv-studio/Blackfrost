@@ -39,7 +39,7 @@
       prevPage: 'Page précédente', nextPage: 'Page suivante', options: 'Options', nav: 'Navigation',
       continueW: 'Continuer de regarder', nextUp: 'À suivre', all: 'All', prev: 'Précédent', next: 'Suivant',
       theme: 'Thème', optBars: 'Barres de défilement', optBarsH: 'Sinon, des flèches en haut à droite de chaque rangée.',
-      optFlat: 'Menus sans fondu ni voile', optFlatH: 'Application de bureau : contre les carrés noirs à l’ouverture des menus.',
+      optFlat: 'Affichage sans effets', optFlatH: 'Application de bureau : ni zoom ni fondu, contre les carrés noirs.',
       back: 'Retour', rbSoon: 'Redémarrage du serveur', rbBack: 'Retour en ligne d’ici 5 à 10 min'
     },
     en: {
@@ -54,7 +54,7 @@
       prevPage: 'Previous page', nextPage: 'Next page', options: 'Options', nav: 'Navigation',
       continueW: 'Continue watching', nextUp: 'Next up', all: 'All', prev: 'Previous', next: 'Next',
       theme: 'Theme', optBars: 'Scroll bars', optBarsH: 'Otherwise, arrows at the top right of each row.',
-      optFlat: 'Menus without fade or veil', optFlatH: 'Desktop app: against the black squares when a menu opens.',
+      optFlat: 'Display without effects', optFlatH: 'Desktop app: no zoom, no fade, against the black squares.',
       back: 'Back', rbSoon: 'Server restarting', rbBack: 'Back online within 5 to 10 min'
     }
   };
@@ -111,8 +111,8 @@
     });
   }
   applyPrefs();
-  [['bf-nohero', CFG.hero === false], ['bf-noback', CFG.back === false], ['bf-nologo', CFG.logo === 'none']].forEach(function (c) { H.classList.toggle(c[0], c[1]); });
-  // rows without Jellyfin's ‹ › (it adds them only when the engine reports a mouse; Jellyfin Desktop may not)
+  [['bf-nohero', CFG.hero === false], ['bf-noback', CFG.back === false], ['bf-nologo', CFG.logo === 'none'], ['bf-playcorner', CFG.play !== 'center']].forEach(function (c) { H.classList.toggle(c[0], c[1]); });
+  // our ‹ › on the rows when the scroll bars are hidden (Jellyfin's never come: nativeRows in blackfrost-boot.js)
   function rowArrows() {
     if (!H.classList.contains('bf-nobars')) return;
     D.querySelectorAll('.emby-scroller').forEach(function (sc) {
@@ -127,9 +127,15 @@
         }).join('');
         b.addEventListener('click', function (e) {
           var t = e.target.closest('button'); if (!t) return;
-          var c = sl.querySelector('.card'), w = c ? c.getBoundingClientRect().width : 200, cs = getComputedStyle(sc);
-          var n = Math.max(1, Math.floor((sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / w));
-          sc.scrollBy({ left: (t.getAttribute('data-direction') === 'left' ? -1 : 1) * n * w, behavior: 'smooth' });
+          // one title per click: from the edge of a card to the edge of the next one. Quick clicks add up (they
+          // count from where the last one is going, not from where the row is now)
+          var fwd = t.getAttribute('data-direction') === 'right', now = Date.now(), max = sc.scrollWidth - sc.clientWidth;
+          var from = now - (b.bfAt || 0) < 700 ? b.bfTo : sc.scrollLeft, cards = [].filter.call(sl.querySelectorAll('.card'), function (c) { return c.offsetWidth; });
+          if (!cards.length) return;
+          var x0 = cards[0].getBoundingClientRect().left, edges = cards.map(function (c) { return c.getBoundingClientRect().left - x0; });
+          var next = fwd ? edges.filter(function (x) { return x > from + 2; })[0] : edges.filter(function (x) { return x < from - 2; }).pop();
+          b.bfTo = Math.max(0, Math.min(max, next == null ? (fwd ? max : 0) : next)); b.bfAt = now;
+          sc.scrollTo({ left: b.bfTo, behavior: 'smooth' });
         });
         sc.addEventListener('scroll', function () { arrowState(sc, b); }, { passive: true });
         box.classList.add('emby-scroller-container');

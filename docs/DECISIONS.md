@@ -29,3 +29,12 @@ Cloudflare (Browser Cache TTL, 4 h) remplace le `no-cache` du serveur par `max-a
 
 ## D10 - Plus de quatre éléments en haut (26/12/2026)
 Accueil et Favoris passent en icône seule, avec leur nom au survol. La recherche compte dans les quatre, l'heure non (elle est hors de la barre).
+
+## D11 - Rangées en défilement natif (26/12/2026)
+Avec une souris, Jellyfin déplace ses rangées lui-même : jamais de barre, toujours ses flèches. Le chargeur répond « non » à sa question `(pointer: fine)`, qu'il ne pose que pour ça ; le réglage « Barres de défilement » décide alors seul, partout pareil. Les flèches avancent d'un titre par clic (demande de l'utilisateur), les clics rapides s'additionnent.
+
+## D12 - « Affichage sans effets » remplace « Menus sans fondu ni voile » (26/12/2026)
+D7 ne suffisait pas : capture de l'utilisateur avec des carrés sur une carte survolée, option active. L'option coupe aussi le zoom, les fondus et les calques des cartes. En suspens : effet à confirmer ; la cause reste dans Qt.
+
+## D13 - Bouton lecture en bas à gauche (26/12/2026)
+Demande de l'utilisateur. Bas aligné sur le bas des autres boutons, moitié plus grand qu'eux (sa demande, après un essai à leur taille) ; « Au centre » reste un choix.

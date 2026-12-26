@@ -53,9 +53,17 @@
     }).observe(H, { childList: true, subtree: true });
   }
 
+  // with a mouse, Jellyfin moves its rows itself: never a scroll bar, always its own arrows. It asks exactly this
+  // question, for nothing else: answered no, the rows scroll natively and the theme shows a bar or its arrows
+  function nativeRows() {
+    var mm = window.matchMedia;
+    if (!mm) return;
+    window.matchMedia = function (q) { return mm.call(window, String(q).trim() === '(pointer: fine)' ? '(pointer: fine) and (max-width: 0px)' : q); };
+  }
+
   function load() {
     if (on) return; on = true;
-    vars(); oldOut();
+    vars(); oldOut(); nativeRows();
     link = D.createElement('link'); link.rel = 'stylesheet'; link.href = file('blackfrost.css'); link.id = 'blackfrost-css';
     place(); if (!link.parentNode) D.head.appendChild(link);
     window.addEventListener('hashchange', place); window.addEventListener('popstate', place);
