@@ -12,6 +12,7 @@ SHOTS = pathlib.Path(sys.argv[4]) if len(sys.argv) > 4 else None
 PW = pathlib.Path(PWF).read_text().strip()
 URL = "http://localhost:8096"
 THEME = pathlib.Path(__file__).resolve().parent.parent / "theme"
+V = json.loads((THEME / "theme.json").read_text())["version"]
 bad = []
 
 
@@ -209,7 +210,7 @@ with sync_playwright() as p:
     g.wait_for_timeout(1500)
     g.click('.bfs [data-act="install"]')
     g.wait_for_timeout(2500)
-    ok("wrong checksum: refused", "refusée" in g.inner_text(".bfs .box") and "Thème 1.0.0" in g.inner_text(".bfs .box"), g.inner_text(".bfs .box"))
+    ok("wrong checksum: refused", "refusée" in g.inner_text(".bfs .box") and "Thème " + V in g.inner_text(".bfs .box"), g.inner_text(".bfs .box"))
     publish("1.1.0", plugin="9.0.0.0")
     g.click('.bfs .box button')
     g.wait_for_timeout(1500)
@@ -228,12 +229,12 @@ with sync_playwright() as p:
     tab(g, "upd")
     g.locator(".bfs [data-use]").last.click()
     g.wait_for_timeout(1200)
-    ok("back to 1.0.0", "Thème 1.0.0" in g.inner_text(".bfs .box"))
+    ok("back to the first version", "Thème " + V in g.inner_text(".bfs .box"))
     run = """k=>ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks')).then(t=>ApiClient.ajax({type:'POST',url:ApiClient.getUrl('ScheduledTasks/Running/'+t.find(x=>x.Key===k).Id)}))"""
     g.evaluate(run, "BlackfrostUpdateTheme")
     g.wait_for_timeout(3000)
     cur = "()=>ApiClient.getJSON(ApiClient.getUrl('Blackfrost/Theme')).then(s=>s.theme.version)"
-    ok("the night leaves a version gone back from", g.evaluate(cur) == "1.0.0", g.evaluate(cur))
+    ok("the night leaves a version gone back from", g.evaluate(cur) == V, g.evaluate(cur))
     publish("1.2.0")
     g.evaluate(run, "BlackfrostUpdateTheme")
     g.wait_for_timeout(3000)
