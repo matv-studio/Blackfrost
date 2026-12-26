@@ -34,7 +34,7 @@ Accueil et Favoris passent en icône seule, avec leur nom au survol. La recherch
 Avec une souris, Jellyfin déplace ses rangées lui-même : jamais de barre, toujours ses flèches. Le chargeur répond « non » à sa question `(pointer: fine)`, qu'il ne pose que pour ça ; le réglage « Barres de défilement » décide alors seul, partout pareil. Les flèches avancent d'un titre par clic (demande de l'utilisateur), les clics rapides s'additionnent.
 
 ## D12 - « Affichage sans effets » remplace « Menus sans fondu ni voile » (26/12/2026)
-D7 ne suffisait pas : capture de l'utilisateur avec des carrés sur une carte survolée, option active. L'option coupe aussi le zoom, les fondus et les calques des cartes. En suspens : effet à confirmer ; la cause reste dans Qt.
+D7 ne suffisait pas : capture de l'utilisateur avec des carrés sur une carte survolée, option active. L'option coupe aussi le zoom, les fondus et les calques des cartes. En suspens : effet à confirmer ; la cause reste dans Qt. Essais sur le PC de l'utilisateur : `QSG_RENDER_LOOP=basic` (JD-test-5) sans effet, comme JD-test-1 et 2 ; seul l'affichage sans carte graphique (JD-test-3) les supprime, trop lent.
 
 ## D13 - Bouton lecture en bas à gauche (26/12/2026)
 Demande de l'utilisateur. Bas aligné sur le bas des autres boutons, moitié plus grand qu'eux (sa demande, après un essai à leur taille) ; « Au centre » reste un choix.

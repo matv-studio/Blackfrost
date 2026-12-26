@@ -1,3 +1,11 @@
+## Theme 1.0.5
+
+Theme only: installed from Blackfrost › Updates or at night, no new plugin version.
+
+- Play button on posters: bottom left and smaller, or in the centre (new setting, Appearance).
+- Rows: a scroll bar shows when the setting is on; the arrows move one title per click, quick clicks add up.
+- "Display without effects" (Jellyfin Desktop) replaces "Menus without fade or veil": no zoom and no fade on cards either.
+
 ## Blackfrost 1.0.1
 
 - Fixed: behind a proxy that keeps `.js` files in the browser (Cloudflare's Browser Cache TTL), new settings and theme versions could take hours to show. The loader's address now changes with them.
