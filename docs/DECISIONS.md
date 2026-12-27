@@ -141,4 +141,5 @@ Essai dans l'app 0.20.3 elle-même (27/12/2026, émulateur Android TV 7.1 sans a
 - Une fausse bibliothèque sans `DisplayPreferencesId` ferme l'app à l'ouverture.
 - « Nouveau » en haut à gauche : en bas, elle couvre la barre de progression et le titre de l'affiche. Pas d'étiquette sur un titre commencé, vu, ou sur un épisode ; plus bas si le cœur des favoris est là (pas encore vu à l'écran).
 - L'affiche de la fiche a des angles droits : filet droit, sans étiquette.
+Deuxième passage avec des films libres et leurs visuels TMDB : même résultat, le fondu rend les textes nettement plus lisibles sur les fonds clairs. L'image de « Vos demandes » doit elle aussi changer d'étiquette avec son contenu.
 En suspens : accord de l'utilisateur pour coder la fonction dans le plugin, essai sur un vrai boîtier (fluidité), favoris, changement d'un réglage dans l'app.
