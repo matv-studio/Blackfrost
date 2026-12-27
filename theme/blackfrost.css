@@ -4028,9 +4028,13 @@ html.bf-drag .emby-scroller .card * { pointer-events: none !important; }
 /* the player's own Back button: an even size, its arrow on the middle at every zoom */
 @supports (width: round(1px, 2px)) { .skinHeader.osdHeader > .MuiToolbar-root > button:first-child { width: round(calc(42 * var(--bf-k)), 2px) !important; height: round(calc(42 * var(--bf-k)), 2px) !important; padding: 0 !important; } .skinHeader.osdHeader > .MuiToolbar-root > button:first-child svg { width: round(calc(24 * var(--bf-k)), 2px); height: round(calc(24 * var(--bf-k)), 2px); } }
 
-/* Jellyfin Desktop: the layer that makes the whole window be drawn once more (blackfrost.js, heal). One level of
-   transparency out of 255: not visible. Only there for the second that follows a change */
-.bf-heal { position: fixed; top: 0; right: -1px; bottom: 0; left: 0; z-index: 2147483000; pointer-events: none; background: rgba(10,10,11,.004); will-change: transform; transition: none !important; animation: none !important; }
+/* Jellyfin Desktop: the dot that makes the whole window be drawn once more (blackfrost.js, heal) */
+.bf-heal { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; z-index: 2147483000; pointer-events: none; background: rgba(10,10,11,.02); will-change: transform; transition: none !important; animation: none !important; }
+.layout-desktop .homeSectionsContainer.bf-wait > * { opacity: 0; pointer-events: none; }   /* Home's rows until the first of them is there (homeTop) */
+/* the blurred preview of a picture already shown: invisible, but each one was still a layer of its own for the graphics
+   card to lay on every frame, and made layers of what lies over it */
+html.bf-lite .blurhash-canvas.lazy-hidden { display: none; }
+html.bf-lite.bf-js[data-theme="dark"] header.MuiAppBar-root::after { -webkit-mask-image: none; mask-image: none; }
 
 /* =====================================================================
    27/12 — REQUESTS: the page "Request content" (blackfrost-requests.js), in Jellyfin's Search page.

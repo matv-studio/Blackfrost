@@ -1,3 +1,12 @@
+## Theme 1.3.2
+
+Theme only: installed from Blackfrost › Updates or at night, no new plugin version.
+
+- Jellyfin Desktop: scrolling with the wheel is a glide instead of one jump per notch. Touchpads and reduced effects keep the previous scrolling.
+- Jellyfin Desktop: far less to draw for each picture (the blurred previews of posters already shown, a layer as large as the window, a mask under the top bar are gone), to make unfinished pictures (black squares) rarer and shorter. The cause is in Qt, on Windows: it shows a picture before the graphics card has finished it.
+- Home: its rows no longer appear over the billboard for a moment when you come back to it, and the billboard no longer stays behind a library that has just opened.
+- Home: the billboard no longer changes by itself when the rows slide under a pointer at rest.
+
 ## Theme 1.3.1
 
 Theme only: installed from Blackfrost › Updates or at night, no new plugin version.

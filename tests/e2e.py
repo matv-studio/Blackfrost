@@ -1021,6 +1021,36 @@ with sync_playwright() as p:
 
     print("Jellyfin Desktop: reduced effects")
     # the name the app really gives (SystemComponent::getUserAgent), not a class set by the test
+    b8, d = sign_in(p, ADMIN, size=(1600, 900), ua="JellyfinDesktop/2.1.0-pre2 (Winnt; x86_64) Chrome/130.0.0.0")
+    # the wheel: a glide, not one jump; a touchpad's small steps stay the browser's
+    d.mouse.move(700, 600)
+    rec = "()=>{window.__y=[];var n=0;(function f(){window.__y.push(scrollY);if(n++<70)requestAnimationFrame(f)})()}"
+    d.evaluate("()=>window.scrollTo(0,0)")
+    d.wait_for_timeout(300)
+    d.evaluate(rec)
+    d.mouse.wheel(0, 100)
+    d.wait_for_timeout(1500)
+    y = sorted(set(d.evaluate("()=>window.__y")))
+    ok("Jellyfin Desktop: a notch of the wheel is a glide of the same length", len(y) > 5 and abs(y[-1] - 100) < 1.5 and max(b - a for a, b in zip(y, y[1:])) < 70, y)
+    d.evaluate("()=>window.scrollTo(0,0)")
+    d.wait_for_timeout(300)
+    z = d.evaluate("()=>{var c=document.querySelectorAll('.blurhash-canvas.lazy-hidden');var s=document.querySelector('.bf-heal');return [[].filter.call(c,x=>getComputedStyle(x).display!='none').length,s?s.offsetWidth:2,getComputedStyle(document.querySelector('header.MuiAppBar-root'),'::after').maskImage]}")
+    ok("Jellyfin Desktop: nothing invisible left to draw", z[0] == 0 and z[1] <= 2 and z[2] == "none", z)
+    # Home built anew on each visit: its rows are never seen over the billboard, which follows the page
+    d.evaluate("""()=>{window.__F=[];window.__run=1;(function f(){var H=document.documentElement,i=document.querySelector('#indexPage:not(.hide)'),o=document.querySelector('.page:not(.hide):not(#indexPage)'),c=i&&i.querySelector('.homeSectionsContainer'),
+      home=H.classList.contains('bf-home');if(c&&c.querySelector('.card')&&!c.querySelector('[data-bf-top]'))window.__F.push('rows without place');if(i&&!o&&c&&c.querySelector('.card')&&!home&&/^#\\/(home)?$/.test(location.hash))window.__F.push('rows without billboard');if(o&&!i&&home)window.__F.push('billboard behind '+(o.id||o.className));
+      if(window.__run)requestAnimationFrame(f)})()}""")
+    thr = d.context.new_cdp_session(d)
+    thr.send("Emulation.setCPUThrottlingRate", {"rate": 5})
+    for _ in range(2):
+        d.evaluate("()=>document.querySelector('.bf-rail a[href*=\"collectionType=movies\"]').click()")
+        d.wait_for_timeout(3500)
+        d.evaluate("()=>{location.hash='#/home'}")
+        d.wait_for_timeout(3500)
+    thr.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+    z = d.evaluate("()=>{window.__run=0;return window.__F}")
+    ok("Home and library: no frame with one's rows on the other's picture", not z, z[:6])
+    b8.close()
     b9, d = sign_in(p, ADMIN, ua="JellyfinDesktop/2.1.0-pre2 (Winnt; x86_64) Chrome/130.0.0.0")
     ok("the effects are on by default, even where the former setting was saved", d.evaluate("()=>{localStorage.setItem('bf-prefs',JSON.stringify({flat:true}));return !document.documentElement.classList.contains('bf-flat')}"))
     reload(d, 8000)

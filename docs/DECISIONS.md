@@ -143,3 +143,12 @@ Essai dans l'app 0.20.3 elle-même (27/12/2026, émulateur Android TV 7.1 sans a
 - L'affiche de la fiche a des angles droits : filet droit, sans étiquette.
 Deuxième passage avec des films libres et leurs visuels TMDB : même résultat, le fondu rend les textes nettement plus lisibles sur les fonds clairs. L'image de « Vos demandes » doit elle aussi changer d'étiquette avec son contenu.
 En suspens : accord de l'utilisateur pour coder la fonction dans le plugin, essai sur un vrai boîtier (fluidité), favoris, changement d'un réglage dans l'app.
+
+## D38 - Carrés noirs, défilement, arrivée sur l'accueil (27/12/2026)
+Deux enregistrements de l'utilisateur (thème 1.3.1), étudiés image par image.
+- **Carrés noirs, cause** : images dont le début est dessiné et la suite manquante, surtout au premier cran après un repos, gardées 30 à 230 ms. Code de Qt 6.9.3 (`native_skia_output_device*.cpp`) : sous Windows avec OpenGL (imposé par Jellyfin Desktop), l'image de Chromium est partagée sans attendre la fin du dessin (« we do not need to wait on it »). Rien dans la page ne peut ajouter cette attente. Même défaut mesuré ailleurs sur NVIDIA (lanbingtech/foraoffice, PR 144).
+- **Le contournement D32 l'aggravait** : un calque de la taille de la fenêtre, redessiné par-dessus tout. Qt redessine toujours toute la fenêtre (pas de `supports_post_sub_buffer`) : un point de 2 px suffit.
+- Moins à dessiner : aperçus flous des affiches déjà chargées retirés (un calque chacun, plus ceux qu'ils forçaient au-dessus), masque de la barre du haut retiré. Mesuré sur l'accueil d'essai : 20 calques dessinés -> 10.
+- **Défilement** : Qt déplace la page d'un cran entier (son défilement doux est coupé par défaut). Le thème fait glisser la page. L'image suivante répare aussi la précédente.
+- **Accueil** : Jellyfin reconstruit l'accueil à chaque visite ; les rangées n'étaient placées qu'au contrôle suivant (120 ms, plus d'une seconde sur la vidéo) et passaient sur la bannière ; la bannière suivait l'adresse, pas la page affichée. `homeSync` agit avant l'affichage. Les rangées glissaient alors sous la souris et changeaient la bannière : un pointeur immobile ne choisit plus.
+- Non vérifiable ici (pas de carte NVIDIA) : le nombre de carrés noirs restants. Recours sûr si cela ne suffit pas : lancer Jellyfin Desktop avec `--disable-gpu`.

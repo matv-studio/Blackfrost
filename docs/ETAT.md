@@ -3,6 +3,7 @@
 Mis à jour le 27/12/2026.
 
 - Publiés le 27/12/2026 : plugin 1.2.0 et thème 1.3.0 (D35).
+- Publié le 27/12/2026 : thème 1.3.2 (D38).
 - Publié le 27/12/2026 : thème 1.3.1 (D36).
 - Publiés le 27/12/2026 : plugin 1.1.0 et thème 1.2.0 (page « Demander un contenu », D33), codés, essais de bout en bout passés sur un Jellyfin 12.4 de test (ordinateur, TV, téléphone).
 - Mise à jour du thème 1.0.0 vers 1.0.1 vérifiée depuis le vrai dépôt GitHub.

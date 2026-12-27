@@ -140,10 +140,11 @@
       if (p < 1) id = requestAnimationFrame(step); else if (sc.bfStop) sc.bfStop();
     });
   }
-  /* ---------- Jellyfin Desktop: black squares. Qt can show a picture of the page before the graphics card has finished
-     drawing it, and a page at rest is not drawn again: the unfinished picture stays until something moves (seen on a
-     recording: 2.1 s, mended by the next movement). So, after each change, the window is drawn a few more times;
-     everything is ready by then and these pictures are complete ---------- */
+  /* ---------- Jellyfin Desktop: black squares. Qt (6.9, Windows) hands a picture of the page over without waiting for
+     the graphics card to have finished drawing it, and a page at rest is not drawn again: the unfinished picture stays
+     until something moves. So, after each change, the window is drawn a few more times; everything is ready by then.
+     Qt always draws the whole window, whatever changed: a dot of 2 px is enough. (A layer as large as the window did
+     it before: it made every picture heavier to draw, hence more of them unfinished) ---------- */
   (function () {
     if (!DESK_APP) return;
     var s = null, x = 0, last = 0, ts = [];
@@ -158,7 +159,7 @@
       if (e && s && e.target === s) return;   // never its own doing
       var now = Date.now(); if (now - last < (e && e.type === 'mousemove' ? 250 : 30) || playing()) return; last = now;   // a film redraws the window all the time
       ts.forEach(clearTimeout);
-      ts = [50, 130, 260, 480, 850, 1300].map(function (ms, i, l) { return setTimeout(nudge, ms, i === l.length - 1); });
+      ts = [34, 90, 170, 300, 520, 900, 1400].map(function (ms, i, l) { return setTimeout(nudge, ms, i === l.length - 1); });
     }
     // pictures laid as backgrounds (posters, billboard) say nothing when they arrive: the network does
     try { new PerformanceObserver(function (l) { if (l.getEntries().some(function (e) { return /^(img|css|link)$/.test(e.initiatorType); })) heal(); }).observe({ type: 'resource' }); } catch (x) {}
@@ -166,6 +167,49 @@
     ['resize', 'hashchange', 'focus'].forEach(function (n) { window.addEventListener(n, heal); });
     new MutationObserver(function (l) { if (l.some(function (m) { return [].concat([].slice.call(m.addedNodes), [].slice.call(m.removedNodes)).some(function (n) { return n !== s; }); })) heal(); }).observe(H, { childList: true, subtree: true });
     heal();
+  })();
+  /* ---------- Jellyfin Desktop: the wheel. Qt moves the page by a whole notch at once (its smooth scrolling is off):
+     the page jumped, and each jump was a single picture, the very one Qt can show unfinished. Here a notch is a
+     short glide: the eye follows, and the next picture mends the one before. Touchpads (small steps) and reduced
+     effects keep the browser's own scrolling ---------- */
+  (function () {
+    if (!DESK_APP) return;
+    var g = null;
+    function room(n, d) { return d > 0 ? n.scrollTop < n.scrollHeight - n.clientHeight - 1 : n.scrollTop > 0; }
+    function target(n, d) {   // what the browser would have scrolled
+      var root = D.scrollingElement || H;
+      for (; n && n !== D.body && n !== H && n.nodeType === 1; n = n.parentElement) {
+        if (n.scrollHeight <= n.clientHeight + 1) continue;
+        var o = getComputedStyle(n);
+        if (!/auto|scroll/.test(o.overflowY)) continue;
+        if (room(n, d) || /contain|none/.test(o.overscrollBehaviorY)) return n;
+      }
+      return /hidden|clip/.test(getComputedStyle(H).overflowY + getComputedStyle(D.body).overflowY) ? null : root;
+    }
+    function stop() { if (g) cancelAnimationFrame(g.id); g = null; }
+    function step(now) {
+      if (!g) return;
+      var n = g.n;
+      if (!n.isConnected || Math.abs(n.scrollTop - g.at) > 2) return stop();   // moved by something else: it wins
+      var dt = Math.min(50, Math.max(1, now - (g.t || now - 16))); g.t = now;
+      g.y += (g.to - g.y) * (1 - Math.exp(-dt / 62));
+      if (Math.abs(g.to - g.y) < .6) g.y = g.to;
+      n.scrollTop = g.y; g.at = n.scrollTop;
+      if (g.y === g.to) return stop();
+      g.id = requestAnimationFrame(step);
+    }
+    window.addEventListener('wheel', function (e) {
+      if (e.defaultPrevented || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (e.deltaMode === 0 && Math.abs(e.deltaY) < 40) return stop();
+      if (H.classList.contains('bf-flat') || playing() || matchMedia('(prefers-reduced-motion: reduce)').matches) return stop();
+      var d = e.deltaMode === 1 ? e.deltaY * 20 : e.deltaMode === 2 ? e.deltaY * innerHeight * .9 : e.deltaY, n = target(e.target, d);
+      if (!n) return;
+      e.preventDefault();
+      if (g && (g.n !== n || (g.to - g.y) * d < 0)) stop();   // another place, or the other way: from here
+      if (!g) g = { n: n, y: n.scrollTop, at: n.scrollTop, to: n.scrollTop, t: 0, id: requestAnimationFrame(step) };
+      g.to = Math.max(0, Math.min(n.scrollHeight - n.clientHeight, g.to + d));
+    }, { passive: false });
+    ['mousedown', 'keydown', 'hashchange'].forEach(function (k) { window.addEventListener(k, stop, true); });
   })();
   // our ‹ › on the rows when the scroll bars are hidden (Jellyfin's never come: nativeRows in blackfrost-boot.js)
   function rowArrows() {
@@ -516,6 +560,12 @@
     var top = null, mode = '';
     ['resume', 'nextup'].some(function (k) { var x = c.querySelector(':scope > [data-bf-sec="' + k + '"]:not(.hide)'); if (x) { top = x; mode = 'row'; } return !!x; });
     if (!top) { top = c.querySelector(':scope > [data-bf-sec="latest"]'); mode = top ? 'bill' : ''; }
+    // this Home had something to resume a moment ago: its row is on its way (it often comes after the others). The
+    // others wait for it, out of sight, 1.5 s at most, rather than take its place and be pushed down
+    if (!c.__bfT) { c.__bfT = Date.now(); setTimeout(function () { homeTop(c); }, 1520); }
+    var wait = mode === 'bill' && S.homeRow && Date.now() - c.__bfT < 1500;
+    if (c.classList.contains('bf-wait') !== !!wait) c.classList.toggle('bf-wait', !!wait);
+    if (mode && !wait) S.homeRow = mode === 'row';
     [].forEach.call(c.children, function (x) {
       var m = x === top ? mode : null;
       if (x.getAttribute('data-bf-top') !== m) { if (m) x.setAttribute('data-bf-top', m); else x.removeAttribute('data-bf-top'); }
@@ -1293,7 +1343,11 @@
     S.booting = true; paintHero(c.it, null, c.url, c.rnd ? T('discover') : c.kick); S.booting = false;   // painting the cached copy does not rewrite it
     S.shownId = c.it.Id; S.cacheIt = c.it; S.fromCache = true; S.cacheRnd = !!c.rnd;   // the live data replaces it as soon as the rows are there
   }
+  // rows that slide under a pointer at rest are not a choice (seen: the billboard changed by itself on arrival)
+  var ptr = { x: -1, y: -1, t: 0 };
+  D.addEventListener('mousemove', function (e) { if (e.screenX !== ptr.x || e.screenY !== ptr.y) { ptr.x = e.screenX; ptr.y = e.screenY; ptr.t = Date.now(); } }, { capture: true, passive: true });
   function onOver(e) {
+    if (e.type === 'mouseover' && e.screenX === ptr.x && e.screenY === ptr.y && Date.now() - ptr.t > 400) return;
     var c = e.target.closest && e.target.closest('.card[data-id]');
     if (!c || c === S.heroCard || !c.matches(HERO_CARDS)) return;
     clearTimeout(S.heroTimer);
@@ -1755,6 +1809,19 @@
   }
 
   /* ---------- route sync ---------- */
+  /* Home on screen or not. Jellyfin changes the address first and the page up to some hundred ms later; it also builds
+     Home anew on each visit. Following the address alone showed the billboard behind a library, or Home's rows without
+     it; and rows placed at the next check (120 ms, up to a second on a busy page) first appeared over it. So this runs
+     with each change of the page, before it is painted */
+  function homeSync() {
+    var r = route(), i = D.querySelector('#indexPage:not(.hide)'), o = D.querySelector('.page:not(.hide):not(#indexPage)');
+    if (location.hash !== S.hsHash) { S.hsHash = location.hash; S.hsT = Date.now(); }
+    var late = Date.now() - S.hsT > 1500, on = r.home ? !!i || !o || late : !!i && !o && !r.fav && r.chrome && !late;
+    if (H.classList.contains('bf-home') !== on) H.classList.toggle('bf-home', on);
+    if (H.classList.contains('bf-tvlib') !== !!r.lib) H.classList.toggle('bf-tvlib', !!r.lib);
+    if (r.home && i) tagHome();
+    if (!r.home && on) { clearTimeout(S.hsLate); S.hsLate = setTimeout(homeSync, 1600); }
+  }
   function sync() {
     var r = route();
     noteRoute();
@@ -1762,7 +1829,7 @@
     ensureClock(); setTimeout(ensureClock, 800); setTimeout(ensureClock, 2500);
     [0, 1500, 4000].forEach(function (t) { setTimeout(tvUser, t); });
     H.classList.toggle('bf-chrome', r.chrome);
-    H.classList.toggle('bf-home', r.home);
+    homeSync();
     if (r.home && !HW.done) homeWaitStart();
     H.classList.toggle('bf-playing', playing());
     // capsule
@@ -2240,8 +2307,9 @@
       window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { S.peek = 0; measurePeek(); fitHero(); onScroll(); markScroll(); }, 150); });
       // hashchange and popstate both fire on a hash navigation: one sync
       var queueSync = function () { clearTimeout(S.syncT); S.syncT = setTimeout(sync, 50); };
-      window.addEventListener('hashchange', function () { var r = route(); H.classList.toggle('bf-home', r.home); H.classList.toggle('bf-tvlib', !!r.lib); queueSync(); });
-      H.classList.toggle('bf-tvlib', !!route().lib);
+      window.addEventListener('hashchange', function () { homeSync(); queueSync(); });
+      ['viewbeforeshow', 'viewshow', 'viewhide'].forEach(function (n) { D.addEventListener(n, homeSync); });
+      homeSync();
       window.addEventListener('popstate', queueSync);
       sync();
       // home sections render after the route: watch once for the first card
@@ -2259,7 +2327,7 @@
         // (and its drawer button, shown in a narrow window: the rail's Menu does that job)
         D.querySelectorAll('header svg[data-testid="ArrowBackIcon"], header.MuiAppBar-root > .MuiToolbar-root:first-child svg[data-testid="MenuIcon"]').forEach(function (s) { var b = s.closest('button'); if (b) b.style.display = 'none'; });
         if (location.hash !== S.lastHash) sync();   // route changed without a hashchange event
-        H.classList.toggle('bf-tvlib', !!route().lib);
+        homeSync();
         libRows();
         tagHome();
         tvBackdrop();
@@ -2270,7 +2338,7 @@
         if (S.lastHash && route().lib) hidePlayAll();
         autoplay();
         if (route().home) { ensureHero(); decorateLatest(); markScroll(); }
-      }, { always: true, now: function () { if (D.getElementById('library-view-menu')) trimViews(); } });
+      }, { always: true, now: function () { if (playing()) return; homeSync(); if (D.getElementById('library-view-menu')) trimViews(); } });
     }, function () { setTimeout(boot, 2000); });
   }
   /* =====================================================================
