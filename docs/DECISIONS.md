@@ -130,3 +130,10 @@ Demandes de l'utilisateur, codées sans maquette séparée (« on ajustera en co
 
 ## D36 - Demandes : cartes comme à l'accueil (27/12/2026)
 Demande de l'utilisateur, remplace la réduction de moitié de D35. Boutons et photo de profil : `--bf-cb` (25 k), les boutons des cartes de l'accueil. Survol identique (zoom 1,06 vers le haut, dégradé, halo, filet). « Modifier » et « Retirer » n'apparaissent qu'au survol ou au clavier, comme à l'accueil, toujours visibles au doigt ; le « + » des résultats reste visible. Barre de recherche : 50 k de haut au lieu de 62, 600 k de large au lieu de 760.
+
+## D37 - App Jellyfin for Android TV : exploration (27/12/2026, maquette à valider)
+L'app est native : aucun thème possible depuis le serveur. Un plugin peut en revanche changer ce qu'elle reçoit. Prototype hors dépôt, sur le serveur d'essai, en rejouant les demandes de l'app 0.20.3 (pas encore l'app elle-même) :
+- Reconnaître l'app : son nom de client contient « Android TV ». Les demandes d'images ne portent pas de compte : une marque est ajoutée aux étiquettes d'images (`ImageTags`...) dans les réponses, l'app la renvoie dans l'adresse de l'image, le serveur redessine alors l'image (SkiaSharp, livré avec Jellyfin). 11 à 33 ms par affiche, gardée ensuite par l'app.
+- Accueil : l'ordre est réécrit dans la réponse à l'app seulement ; rien n'est enregistré, l'interface web garde le sien. À traiter : l'app renvoie tous ses réglages quand on en change un, il faut alors écarter les valeurs imposées.
+- Rangée « Vos demandes » : fausse bibliothèque, dans le groupe des derniers ajouts (titre imposé : « Récemment ajouté dans … »). Elle apparaît aussi dans « Mes médias » : son ouverture reste à traiter.
+En suspens : validation de la maquette, essai sur un vrai appareil.
