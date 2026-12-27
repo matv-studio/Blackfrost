@@ -8,6 +8,7 @@ A dark theme for Jellyfin 12.4, as a plugin with a settings page. It also shows 
 - **Settings** in Dashboard > Plugins > Blackfrost: logo, name, accent colour, corners, scroll bars, what the top and side bars show and in which order, home billboard, restart warning.
 - **Try it alone first**: "Only me" gives the theme to your account; "Whole server" gives it to everyone at their next page load.
 - **Theme updates without reinstalling the plugin**: the plugin reads the `theme` folder of this repository's `main` branch, checks every file against its SHA-256, and keeps earlier versions so you can go back.
+- **Request content**: a page where everyone asks for films, or seasons of a series, found on TMDB. Everyone sees the list, each person changes or removes their own requests, and what arrives in the library leaves it by itself.
 - **Languages**: titles and summaries from TMDb, per device, Android TV included.
 
 ## Install

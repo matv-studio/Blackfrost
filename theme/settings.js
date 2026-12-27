@@ -18,7 +18,7 @@ window.BlackfrostSettings = function (root, st) {
     : { fr: 'French', en: 'English', es: 'Spanish', de: 'German', it: 'Italian', pt: 'Portuguese', nl: 'Dutch', pl: 'Polish', sv: 'Swedish', da: 'Danish', no: 'Norwegian', fi: 'Finnish', tr: 'Turkish', ru: 'Russian', ar: 'Arabic', ja: 'Japanese', ko: 'Korean', zh: 'Chinese' };
   var DEF = { logo: 'frost', logoUrl: '', name: 'Blackfrost', accent: '#f5f5f4', reach: 'standard', radius: 16, play: 'corner', bars: true, calm: false, top: [], side: [], hero: true, featured: 'resume', badge: true, back: true, warn: false, warnAt: '04:30', next: 10, nextEnd: false, note: false, noteText: '' };
   var ACCENTS = [['#f5f5f4', L('Givre', 'Frost')], ['#7cc7f2', L('Glace', 'Ice')], ['#ff6b6b', L('Rouge', 'Red')], ['#f0b429', L('Ambre', 'Amber')], ['#b79cff', L('Violet', 'Violet')]];
-  var ICON = { home: 'M3 11l9-8 9 8M5 9.5V21h14V9.5', movies: 'M3 5h18v14H3zM8 5v14M16 5v14M3 12h18', tvshows: 'M3 7h18v12H3zM8 3l4 4 4-4', boxsets: 'M4 8h16v12H4zM6 4h12', lib: 'M3 6h7l2 2h9v11H3z', fav: 'M12 20C5 15 3 12 3 8.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.8C21 12 19 15 12 20z', search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l5 5', dash: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', menu: 'M4 6h16M4 12h16M4 18h16' };
+  var ICON = { req: 'M20 11V7.5A2.5 2.5 0 0 0 17.5 5h-11A2.5 2.5 0 0 0 4 7.5v9A2.5 2.5 0 0 0 6.5 19H11M8.3 5v14M4 9.7h4.3M4 14.3h4.3M15.7 5v5.5M17.8 14v7M14.3 17.5h7', home: 'M3 11l9-8 9 8M5 9.5V21h14V9.5', movies: 'M3 5h18v14H3zM8 5v14M16 5v14M3 12h18', tvshows: 'M3 7h18v12H3zM8 3l4 4 4-4', boxsets: 'M4 8h16v12H4zM6 4h12', lib: 'M3 6h7l2 2h9v11H3z', fav: 'M12 20C5 15 3 12 3 8.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.8C21 12 19 15 12 20z', search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l5 5', dash: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', menu: 'M4 6h16M4 12h16M4 18h16' };
   var FROST = 'M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17M9 4l3 3 3-3M9 20l3-3 3 3M3.5 10.6l4.1-1.1-1.1-4.1M20.5 13.4l-4.1 1.1 1.1 4.1M20.5 10.6l-4.1-1.1 1.1-4.1M3.5 13.4l4.1 1.1-1.1 4.1';
   function svg(d, w) { return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; }
   var S = { tab: 'look', wheel: false, hue: 0, dirty: false, busy: false, views: [], lang: null, find: '' }, C = {}, langs, applied;
@@ -43,14 +43,15 @@ window.BlackfrostSettings = function (root, st) {
   function barItems(key) {
     var libs = S.views.map(function (v) { return { id: 'lib:' + v.Id, label: v.Name, icon: v.CollectionType, box: v.CollectionType === 'boxsets' }; });
     if (key === 'side') libs.sort(function (a, b) { return a.box - b.box; });
-    var home = { id: 'home', label: L('Accueil', 'Home'), icon: 'home' }, sea = { id: 'search', label: L('Recherche', 'Search'), icon: 'search' };
-    var all = key === 'top' ? [home, { id: 'fav', label: L('Favoris', 'Favorites'), icon: 'fav' }].concat(libs.map(function (l) { return Object.assign({ def: l.box }, l); }), [sea, { id: 'clock', label: L('Heure', 'Clock') }])
-      : [home].concat(libs, [sea, { id: 'dash', label: L('Tableau de bord', 'Dashboard'), icon: 'dash' }, { id: 'menu', label: 'Menu', icon: 'menu' }]);
+    var home = { id: 'home', label: L('Accueil', 'Home'), icon: 'home' }, sea = { id: 'search', label: L('Recherche', 'Search'), icon: 'search' }, req = st.requests ? [{ id: 'req', label: L('Demander un contenu', 'Request content'), icon: 'req' }] : [];
+    var all = key === 'top' ? [home, { id: 'fav', label: L('Favoris', 'Favorites'), icon: 'fav' }].concat(libs.map(function (l) { return Object.assign({ def: l.box }, l); }), req, [sea, { id: 'clock', label: L('Heure', 'Clock') }])
+      : [home].concat(libs, [sea], req, [{ id: 'dash', label: L('Tableau de bord', 'Dashboard'), icon: 'dash' }, { id: 'menu', label: 'Menu', icon: 'menu' }]);
     var saved = C[key] || [], out = [];
     saved.forEach(function (o) { var it = all.filter(function (a) { return a.id === o.id; })[0]; if (it) out.push(Object.assign({}, it, { on: o.on !== false })); });
     all.forEach(function (it) {
       if (out.some(function (o) { return o.id === it.id; })) return;
       var at = out.length, isLib = /^lib:/.test(it.id);
+      if (it.id === 'req') out.forEach(function (o, i) { if (o.id === 'search') at = i + (key === 'side' ? 1 : 0); });
       if (saved.length && isLib) out.forEach(function (o, i) { if (/^lib:/.test(o.id)) at = i + 1; });
       out.splice(at, 0, Object.assign({}, it, { on: it.def !== false }));
     });
@@ -153,10 +154,10 @@ window.BlackfrostSettings = function (root, st) {
     top = top.filter(function (o) { return o.id !== 'clock'; });
     var side = barItems('side').filter(function (o) { return o.on; }), foot = side.length;
     while (foot && /^(search|dash|menu)$/.test(side[foot - 1].id)) foot--;
-    var many = top.length > 4;   // as the theme: Home and Favorites keep their icon only
+    var many = top.filter(function (o) { return o.id !== 'req'; }).length > 4;   // as the theme: Home and Favorites keep their icon only
     function slot(o) { return '<span title="' + esc(o.label) + '"' + (o.id === 'home' ? ' class="on"' : '') + '>' + svg(ICON[o.icon] || ICON.lib, 2) + '</span>'; }
     var posters = [0, 1, 2, 3].map(function (i) { return '<div style="background:' + ['#3b4a57', '#5b3a36', '#38503f', '#4d4366'][i] + '">' + (i === 3 ? '<s class="' + C.play + '">' + svg('M8 5v14l11-7z', 0) + '</s>' : '') + (C.badge && i < 2 ? '<b>' + L('Nouveau', 'New') + '</b>' : '') + '</div>'; }).join('');
-    return '<div class="pv" style="--a:' + C.accent + ';--l:' + (ink(C.accent) === '#0a0a0b' || Math.max.apply(0, rgb(C.accent)) > 150 ? C.accent : '#f5f5f4') + ';--i:' + ink(C.accent) + ';--r:' + C.radius * 0.55 + 'px"><div class="pt"><span class="lg">' + logoHtml(C.logo) + '</span><div class="cap">' + top.map(function (o) { return '<span' + (o.id === 'home' ? ' class="on"' : '') + '>' + (o.id === 'search' || (many && (o.id === 'home' || o.id === 'fav')) ? svg(ICON[o.icon], 2) : esc(o.label)) + '</span>'; }).join('') + '</div><time>' + (clock ? '20:15' : '') + '</time></div>' +
+    return '<div class="pv" style="--a:' + C.accent + ';--l:' + (ink(C.accent) === '#0a0a0b' || Math.max.apply(0, rgb(C.accent)) > 150 ? C.accent : '#f5f5f4') + ';--i:' + ink(C.accent) + ';--r:' + C.radius * 0.55 + 'px"><div class="pt"><span class="lg">' + logoHtml(C.logo) + '</span><div class="cap">' + top.map(function (o) { return '<span' + (o.id === 'home' ? ' class="on"' : '') + '>' + (o.id === 'search' || o.id === 'req' || (many && (o.id === 'home' || o.id === 'fav')) ? svg(ICON[o.icon], 2) : esc(o.label)) + '</span>'; }).join('') + '</div><time>' + (clock ? '20:15' : '') + '</time></div>' +
       '<div class="pb"><div class="rail">' + side.slice(0, foot).map(slot).join('') + '<u></u>' + side.slice(foot).map(slot).join('') + '</div><div class="pm">' + (C.hero ? '<div class="hero"><strong>' + L('Titre du film', 'Movie title') + '</strong><div><span class="on">' + (C.featured === 'resume' ? L('Reprendre', 'Resume') : L('Lecture', 'Play')) + '</span><span>' + L('Détails', 'Details') + '</span></div></div>' : '') +
       '<div class="ph"><strong>' + L('Ajouts récents', 'Recently added') + '</strong>' + (C.bars ? '' : '<span class="ar">' + svg('M15 6l-6 6 6 6', 2.4) + svg('M9 6l6 6-6 6', 2.4) + '</span>') + '</div><div class="ps">' + posters + '</div>' + (C.bars ? '<i class="bar"></i>' : '') + (C.hero ? '' : '<div class="ps">' + posters.replace(/<b>.*?<\/b>/g, '') + '</div>') + '</div></div></div>';
   }

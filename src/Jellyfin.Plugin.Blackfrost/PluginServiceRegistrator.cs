@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.Blackfrost.Requests;
 using Jellyfin.Plugin.Blackfrost.Services;
 using Jellyfin.Plugin.Blackfrost.Store;
 using Jellyfin.Plugin.Blackfrost.Theme;
@@ -25,6 +26,11 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Translator>();
         serviceCollection.AddSingleton<TranslationFilter>();
         serviceCollection.AddHostedService<LibraryWatcher>();
+        serviceCollection.AddSingleton<Tmdb>();
+        serviceCollection.AddSingleton<LibraryIndex>();
+        serviceCollection.AddSingleton<RequestStore>();
+        serviceCollection.AddSingleton<RequestService>();
+        serviceCollection.AddHostedService<RequestWatcher>();
         // runs on every API action: it rewrites the answers that carry items, for every client
         serviceCollection.Configure<MvcOptions>(o => o.Filters.AddService<TranslationFilter>());
     }

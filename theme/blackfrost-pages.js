@@ -76,7 +76,7 @@
 
   /* =================== SEARCH =================== */
   var sx = null, sxQuery = null, sxFilter = 'all', sxTimer = 0, genres = null;
-  function searchPage() { return D.querySelector('.page:not(.hide) #searchTextInput') ? D.querySelector('.page:not(.hide) #searchTextInput').closest('.page') : null; }
+  function searchPage() { if (/^#\/search\?(?:.*&)?bf=/.test(location.hash)) return null; return D.querySelector('.page:not(.hide) #searchTextInput') ? D.querySelector('.page:not(.hide) #searchTextInput').closest('.page') : null; }
   function query() { var i = D.querySelector('.page:not(.hide) #searchTextInput'); return i ? i.value.trim() : ''; }
   function setQuery(q) {
     var i = D.querySelector('.page:not(.hide) #searchTextInput'); if (!i) return;

@@ -50,7 +50,7 @@ public class ThemeController : ControllerBase
         }
 
         // the default encoder escapes <, > and quotes
-        var boot = "window.__bfBoot={\"mode\":" + JsonSerializer.Serialize(cfg.Mode) + ",\"id\":" + JsonSerializer.Serialize(theme.Id) + ",\"tz\":" + JsonSerializer.Serialize(TimeZoneInfo.Local.Id) + ",\"cfg\":" + Clean(cfg.Settings) + "};\n";
+        var boot = "window.__bfBoot={\"mode\":" + JsonSerializer.Serialize(cfg.Mode) + ",\"id\":" + JsonSerializer.Serialize(theme.Id) + ",\"tz\":" + JsonSerializer.Serialize(TimeZoneInfo.Local.Id) + ",\"req\":true,\"cfg\":" + Clean(cfg.Settings) + "};\n";
         return Content(boot + Encoding.UTF8.GetString(_store.File(theme.Id, "blackfrost-boot.js")!), "text/javascript", Encoding.UTF8);
     }
 
@@ -155,6 +155,7 @@ public class ThemeController : ControllerBase
             languages = cfg.Languages,
             translateTitles = cfg.TranslateTitles,
             storagePath = cfg.StoragePath,
+            requests = true,   // this plugin has the page "Request content": older ones have not
             plugin = Plugin.Instance.Version.ToString(3),
             repository = ThemeUpdater.Repository,
             theme = new { id = current.Id, version = current.Manifest.Version },

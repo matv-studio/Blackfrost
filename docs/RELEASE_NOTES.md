@@ -1,3 +1,16 @@
+## Blackfrost 1.1.0, theme 1.2.0
+
+New plugin version: update Blackfrost in Dashboard › Plugins, then restart Jellyfin. The theme comes with it. (Theme 1.2.0 also installs on plugin 1.0, without the page below.)
+
+- **Request content**: a new page, left of the magnifier in the top bar, under it in the side bar, and in the phone's bar. Search a film or a series on TMDB and ask for it.
+  - Series are asked for by season, or all the seasons in one click. Each season says how many of its episodes are already here.
+  - A series already here can be asked for again when a season is missing, or only announced: its poster says which one, and it comes ticked.
+  - Everyone sees the list and who asked. Each person changes or removes their own requests; administrators can remove any.
+  - What is already on the server, or already asked for, cannot be asked for again. The same work under another TMDB number is recognised by its IMDb or TheTVDB number; when only the title and the year match, the page asks.
+  - A film, or a season whose aired episodes are all there, leaves the list by itself.
+  - The page can be hidden, like any other entry of the bars. No API key and no other server needed.
+- Jellyfin Desktop, black squares: the window is also drawn again when a poster or a backdrop arrives, and while the pointer moves.
+
 ## Theme 1.1.0
 
 Theme only: installed from Blackfrost › Updates or at night, no new plugin version.

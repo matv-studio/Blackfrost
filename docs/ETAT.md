@@ -2,7 +2,7 @@
 
 Mis à jour le 27/12/2026.
 
-- Plugin 1.0.1 et thème 1.1.0 : codés, essais de bout en bout passés sur un Jellyfin 12.4 de test (ordinateur, TV, téléphone).
+- Publiés le 27/12/2026 : plugin 1.1.0 et thème 1.2.0 (page « Demander un contenu », D33), codés, essais de bout en bout passés sur un Jellyfin 12.4 de test (ordinateur, TV, téléphone).
 - Mise à jour du thème 1.0.0 vers 1.0.1 vérifiée depuis le vrai dépôt GitHub.
 - Installé sur le serveur de l'utilisateur en « Seulement moi » le 26/12/2026 (plugin 1.0.0).
 
@@ -24,8 +24,8 @@ Mis à jour le 27/12/2026.
 - Essais « épisode suivant » : il faut deux épisodes à la suite de 10 min ou plus, H.264 yuv420p, sinon ils sont sautés.
 
 ## Reste à faire (27/12/2026)
-- Thème 1.1.0 publié le 27/12/2026 ; style des boutons validé (accents clairs : D31). Carrés noirs : contournement (D32) à confirmer par l'utilisateur sur Jellyfin Desktop. Page « Demander un contenu » : maquettes à valider.
-- Page « Demander un contenu » : maison, sans Seerr, recherche par le fournisseur TMDB intégré à Jellyfin (`IProviderManager.GetRemoteSearchResults`, sans clé). Maquettes faites (canevas, page « Demandes »), à valider. Nouvelle version du plugin.
-- Carrés noirs de Jellyfin Desktop : non résolus, hors de portée du thème ; essai de Jellium Desktop proposé.
+- Thème 1.1.0 publié le 27/12/2026 ; style des boutons validé (accents clairs : D31). Carrés noirs : contournement (D32) à confirmer par l'utilisateur sur Jellyfin Desktop. 
+- Page « Demander un contenu » : publiée (D33) ; à vérifier sur le serveur de l'utilisateur. Essais avec le vrai TMDB : le Jellyfin de test a besoin du réseau.
+- Carrés noirs de Jellyfin Desktop : contournement publié (D32), étendu (D34) ; retour de l'utilisateur attendu.
 - Barres dessinées par le thème : à confirmer par l'utilisateur dans Jellyfin Desktop.
 - Après le passage à « Tout le serveur » : retirer l'ancien CSS, les 3 scripts, puis JavaScript Injector.

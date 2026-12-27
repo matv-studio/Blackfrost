@@ -101,3 +101,18 @@ Lecteur : icônes dessinées en formes, comme les boutons des affiches. Boutons 
 Enregistrement de l'utilisateur, fenêtre « Paramètres du thème » ouverte : l'image cassée reste 2,1 s puis 0,6 s sans aucun pixel changé, et le premier défilement la répare. Donc une image inachevée est montrée, puis plus rien ne redessine la page. Même défaut décrit ailleurs pour Qt WebEngine (problem-xyz/aion2-map-overlay, PR 77 : image affichée avant la fin du dessin par Chromium).
 Contournement, Jellyfin Desktop seulement (`heal`, blackfrost.js) : un calque plein écran presque transparent, déplacé d'un pixel 5 fois dans les 0,85 s qui suivent chaque changement, puis masqué. Il oblige à redessiner toute la fenêtre quand tout est déjà prêt. Un carré peut encore apparaître un instant, mais ne reste plus. Non vérifiable ici (pas de carte NVIDIA) : à confirmer par l'utilisateur.
 La fenêtre de réglages posait un calque invisible sur toute la page : plus de survol, donc plus rien pour redessiner. Retiré ; un clic à côté ferme la fenêtre.
+
+## D33 - Demander un contenu (27/12/2026)
+Maquettes validées par l'utilisateur. Maison, sans Seerr. Règles de l'utilisateur : série par saison avec un bouton « Toutes les saisons » ; tout le monde voit la liste ; chacun retire ou modifie sa demande. Ajout : un administrateur peut retirer n'importe quelle demande.
+- Adresse `#/search?bf=request`, dessinée dans la page Recherche de Jellyfin : son routeur, le retour et la télécommande marchent sans rien refaire. `blackfrost-requests.js`, chargé seulement si le plugin annonce `req` (boot.js) : le thème reste compatible avec le plugin 1.0.
+- TMDB : le client interne de Jellyfin (`TmdbClientManager`, sa clé, son cache), appelé par nom, arguments associés par nom de paramètre. L'API publique des fournisseurs ne donne ni le titre original, ni la popularité, ni les saisons.
+- Une saison est « là » quand tous les épisodes déjà diffusés y sont (dernier épisode diffusé selon TMDB). Une saison incomplète reste demandable et reste dans la liste.
+- Série déjà présente : demandable dès qu'une saison manque, même seulement annoncée (« Saison 3 à venir »). S'il n'en reste qu'une, elle est cochée d'avance.
+- Films et séries ont des numéros TMDB séparés : la clé est toujours type + numéro.
+- Doublons TMDB : même numéro IMDb (ou TheTVDB) = refus ; aucun numéro en commun mais même titre et année à un an près = question à la personne, jamais un refus, car deux œuvres différentes peuvent partager titre et année. Deux numéros IMDb connus et différents = deux œuvres.
+- Le retrait automatique ne se fie qu'aux numéros, jamais au titre.
+- Données : `requests.json` dans le dossier du plugin.
+Mention et logo TMDB : ni l'un ni l'autre, décision de l'utilisateur (27/12/2026, projet personnel, non commercial). TMDB les demande dans sa FAQ, et le dépôt est public.
+
+## D34 - Carrés noirs, suite (27/12/2026)
+Le redessin (D32) couvrait déjà tout le thème dans Jellyfin Desktop. Ajoutés : l'arrivée des images posées en fond (affiches, panneau d'accueil), qui ne déclenche aucun événement dans la page, et les mouvements de la souris. Coupé pendant une lecture. Les fenêtres de la page des demandes n'ont pas de calque sur la page, sauf sur téléphone.

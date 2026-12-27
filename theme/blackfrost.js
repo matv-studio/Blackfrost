@@ -19,6 +19,7 @@
     left.forEach(function (it) {   // a library goes after the last library shown, the rest at the end
       if (own[it.id] != null ? !own[it.id] : it.off) return;
       var at = out.length;
+      if (it.id === 'req') at = out.reduce(function (n, o, i) { return o.id === 'search' ? i + (key === 'side' ? 1 : 0) : n; }, out.length);   // beside Search
       if (/^lib:/.test(it.id) && list.length) at = out.reduce(function (n, o, i) { return /^lib:/.test(o.id) ? i + 1 : n; }, Math.min(1, out.length));
       out.splice(at, 0, it);
     });
@@ -30,7 +31,7 @@
   var STR = {
     fr: {
       select: 'Sélectionner', logo: (CFG.name || 'Blackfrost') + ' · Accueil', mainNav: 'Navigation principale', home: 'Accueil', favs: 'Favoris',
-      search: 'Recherche', dash: 'Tableau de bord', menu: 'Menu', quickMenu: 'Menu rapide', closeMenu: 'Fermer le menu', close: 'Fermer',
+      search: 'Recherche', req: 'Demander un contenu', reqS: 'Demander', dash: 'Tableau de bord', menu: 'Menu', quickMenu: 'Menu rapide', closeMenu: 'Fermer le menu', close: 'Fermer',
       libs: 'Bibliothèques', you: 'Vous', settings: 'Paramètres', signOut: 'Se déconnecter', server: 'Serveur',
       metaMgr: 'Gestionnaire de métadonnées', profile: 'Profil', play: 'Lecture', resume: 'Reprendre', details: 'Détails',
       markSeen: 'Marquer comme vu', fav: 'Favori', seen: 'Vu', discover: 'À découvrir', minLeft: '{n} min restantes',
@@ -50,7 +51,7 @@
     },
     en: {
       select: 'Select', logo: (CFG.name || 'Blackfrost') + ' · Home', mainNav: 'Main navigation', home: 'Home', favs: 'Favorites',
-      search: 'Search', dash: 'Dashboard', menu: 'Menu', quickMenu: 'Quick menu', closeMenu: 'Close the menu', close: 'Close',
+      search: 'Search', req: 'Request content', reqS: 'Request', dash: 'Dashboard', menu: 'Menu', quickMenu: 'Quick menu', closeMenu: 'Close the menu', close: 'Close',
       libs: 'Libraries', you: 'You', settings: 'Settings', signOut: 'Sign out', server: 'Server',
       metaMgr: 'Metadata manager', profile: 'Profile', play: 'Play', resume: 'Resume', details: 'Details',
       markSeen: 'Mark as watched', fav: 'Favorite', seen: 'Watched', discover: 'Discover', minLeft: '{n} min left',
@@ -155,11 +156,13 @@
     }
     function heal(e) {
       if (e && s && e.target === s) return;   // never its own doing
-      var now = Date.now(); if (now - last < 30) return; last = now;
+      var now = Date.now(); if (now - last < (e && e.type === 'mousemove' ? 250 : 30) || playing()) return; last = now;   // a film redraws the window all the time
       ts.forEach(clearTimeout);
       ts = [50, 130, 260, 480, 850, 1300].map(function (ms, i, l) { return setTimeout(nudge, ms, i === l.length - 1); });
     }
-    ['scroll', 'wheel', 'load', 'transitionend', 'animationend', 'mouseover', 'mousedown', 'mouseup', 'keydown', 'focusin'].forEach(function (n) { D.addEventListener(n, heal, { capture: true, passive: true }); });
+    // pictures laid as backgrounds (posters, billboard) say nothing when they arrive: the network does
+    try { new PerformanceObserver(function (l) { if (l.getEntries().some(function (e) { return /^(img|css|link)$/.test(e.initiatorType); })) heal(); }).observe({ type: 'resource' }); } catch (x) {}
+    ['scroll', 'wheel', 'load', 'mousemove', 'transitionend', 'animationend', 'mouseover', 'mousedown', 'mouseup', 'keydown', 'focusin'].forEach(function (n) { D.addEventListener(n, heal, { capture: true, passive: true }); });
     ['resize', 'hashchange', 'focus'].forEach(function (n) { window.addEventListener(n, heal); });
     new MutationObserver(function (l) { if (l.some(function (m) { return [].concat([].slice.call(m.addedNodes), [].slice.call(m.removedNodes)).some(function (n) { return n !== s; }); })) heal(); }).observe(H, { childList: true, subtree: true });
     heal();
@@ -546,6 +549,7 @@
     music: '<circle cx="8" cy="17" r="2.5"/><circle cx="17" cy="15" r="2.5"/><path d="M10.5 17V6l9-2v11"/>',
     folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/>',
+    req: '<path d="M20 11V7.5A2.5 2.5 0 0 0 17.5 5h-11A2.5 2.5 0 0 0 4 7.5v9A2.5 2.5 0 0 0 6.5 19H11"/><path d="M8.3 5v14M4 9.7h4.3M4 14.3h4.3M15.7 5v5.5"/><path d="M17.8 14v7M14.3 17.5h7"/>',
     heart: '<path d="M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10z"/>',
     groups: '<circle cx="8.5" cy="9" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3 19c.4-3 2.7-5 5.5-5s5.1 2 5.5 5M14.5 14.3c.6-.2 1.3-.3 2-.3 2.4 0 4.2 1.6 4.5 4.5"/>',
     box: '<rect x="4" y="8.5" width="16" height="11" rx="2.5"/><path d="M6.5 5.5h11M9 3h6"/>',
@@ -611,7 +615,8 @@
       home: /^#\/(home)?(\?(?!.*tab=1).*)?$/.test(h) || h === '#/' || h === '',
       fav: /^#\/home\?.*tab=1/.test(h),
       lib: m ? m[1] : null,
-      search: /^#\/search/.test(h),
+      req: /^#\/search\?(?:.*&)?bf=request/.test(h),
+      search: /^#\/search/.test(h) && !/[?&]bf=/.test(h),
       dash: /^#\/(dashboard|metadata)/.test(h),
       settings: /^#\/(mypreferencesmenu|userprofile|mypreferences)/.test(h),
       chrome: !/^#\/(login|selectserver|startup|video|wizard)/.test(h)
@@ -624,7 +629,7 @@
   // a page is its path and the item or library it shows: Jellyfin rewrites the address of the same page (adds
   // serverId…), which is no move
   function pageKey(h) {
-    var m = /[?&](id|topParentId|parentId)=([^&]+)/.exec(h);
+    var m = /[?&](id|topParentId|parentId|bf)=([^&]+)/.exec(h);
     return h.split('?')[0] + '|' + (m ? m[2] : '');
   }
   var HIST = [pageKey(location.hash)];
@@ -640,6 +645,8 @@
     else location.hash = '#/home';
   }
 
+  var REQ = '#/search?bf=request';   // the page "Request content" (blackfrost-requests.js)
+
   /* ---------- brand + capsule ---------- */
   function buildTop() {
     var logo = el('a', 'bf-logo');
@@ -652,8 +659,9 @@
     S.views.forEach(function (v) {   // libraries: off unless the settings show them, except Collections
       tabs.push({ id: 'lib:' + v.Id, href: libHref(v), label: v.Name, icon: libIcon(v), k: 'box', lib: v.Id, off: v.CollectionType !== 'boxsets' });
     });
+    if (CFG.req) tabs.push({ id: 'req', href: REQ, label: T('req'), icon: 'req', k: 'req', only: 1 });
     tabs.push({ id: 'search', href: '#/search', label: T('search'), icon: 'search', k: 'search', only: 1 });   // icon only
-    var shown = barOrder('top', tabs), many = shown.length > 4;   // more than four: Home and Favorites keep their icon only
+    var shown = barOrder('top', tabs), many = shown.filter(function (t) { return t.id !== 'req'; }).length > 4;   // more than four: Home and Favorites keep their icon only
     shown.forEach(function (t) {
       if (many && (t.id === 'home' || t.id === 'fav')) t.only = 1;
       var a = el('a', t.only ? 'bf-tab bf-tab-ic' : 'bf-tab', ic(t.icon) + (t.only ? '' : '<span>' + esc(t.label) + '</span>'));
@@ -915,11 +923,12 @@
     S.views.forEach(function (v) { if (v.CollectionType === 'boxsets' && !box) box = v; else lib(v); });
     if (box) lib(box);   // Collections last among the libraries
     all.push({ id: 'search', k: 'search', label: T('search'), href: '#/search', icon: 'search', keep: 1 });
+    if (CFG.req) all.push({ id: 'req', k: 'req', label: T('req'), href: REQ, icon: 'req', keep: 1 });
     if (admin) all.push({ id: 'dash', k: 'dash', label: T('dash'), href: '#/dashboard', icon: 'dash', pin: 1 });
     all.push({ id: 'menu', k: 'menu', label: T('menu'), icon: 'menu', act: openPanel, pin: 1 });
     // a space after Home when it comes first; Search, Dashboard and Menu go to the foot when they end the list
     var items = barOrder('side', all), foot = items.length;
-    while (foot > 0 && /^(search|dash|menu)$/.test(items[foot - 1].id)) foot--;
+    while (foot > 0 && /^(search|req|dash|menu)$/.test(items[foot - 1].id)) foot--;
     items.splice(foot, 0, { grow: 1 });
     if (items[0] && items[0].id === 'home') items.splice(1, 0, { sep: 1 });
 
@@ -974,6 +983,7 @@
     });
     h += '<p class="bf-pn-h">' + T('you') + '</p>' +
          '<a class="bf-pn-i" href="#/search">' + ic('search') + T('search') + '</a>' +
+         (CFG.req ? '<a class="bf-pn-i" href="' + REQ + '">' + ic('req') + T('req') + '</a>' : '') +
          '<a class="bf-pn-i" href="#/home?tab=1">' + ic('heart') + T('favs') + '</a>' +
          '<a class="bf-pn-i" href="#/mypreferencesmenu">' + ic('settings') + T('settings') + '</a>' +
          '<button type="button" class="bf-pn-i bf-out">' + ic('out') + T('signOut') + '</button>';
@@ -1757,12 +1767,12 @@
     // capsule
     D.querySelectorAll('#bf-cap .bf-tab').forEach(function (a) {
       var k = a.getAttribute('data-k');
-      a.classList.toggle('on', (k === 'home' && r.home) || (k === 'fav' && r.fav) || (k === 'box' && !!r.lib && r.lib === a.getAttribute('data-lib')) || (k === 'search' && r.search));
+      a.classList.toggle('on', (k === 'home' && r.home) || (k === 'fav' && r.fav) || (k === 'box' && !!r.lib && r.lib === a.getAttribute('data-lib')) || (k === 'search' && r.search) || (k === 'req' && r.req));
     });
     // rail
     var act = -1;
     S.rail.forEach(function (it, i) {
-      if ((it.k === 'home' && r.home) || (it.k === 'search' && r.search) || (it.k === 'dash' && r.dash) ||
+      if ((it.k === 'home' && r.home) || (it.k === 'search' && r.search) || (it.k === 'req' && r.req) || (it.k === 'dash' && r.dash) ||
           (it.k === 'settings' && r.settings) || (r.lib && it.k === 'lib:' + r.lib)) act = i;
     });
     if (act >= 0) { S.active = act; S.anchor = act; }
@@ -1865,8 +1875,11 @@
     });
     it.push({ k: 'fav', label: T('favs'), href: '#/home?tab=1', icon: 'heart' });
     if (box) it.push({ k: 'lib:' + box.Id, label: box.Name, href: libHref(box), icon: 'box' });
+    if (CFG.req && !(hid('top') && hid('side'))) it.push({ k: 'req', label: T('reqS'), href: REQ, icon: 'req' });
     it.push({ k: 'search', label: T('search'), href: '#/search', icon: 'search' });
     return it;
+    // the phone has one bar: the page goes when both bars of the computer hide it
+    function hid(b) { return (CFG[b] || []).some(function (o) { return o.id === 'req' && o.on === false; }); }
   }
   function ensurePnav() {
     var nav = S.pn && S.pn.nav, items = pnavItems(), sig = items.map(function (x) { return x.k + x.label; }).join('|');
@@ -1892,7 +1905,7 @@
     if (!S.pn) return;
     var r = route(), cur = -1, items = S.pn.items;
     items.forEach(function (x, i) {
-      if ((x.k === 'home' && r.home) || (x.k === 'fav' && r.fav) || (x.k === 'search' && r.search) || (r.lib && x.k === 'lib:' + r.lib)) cur = i;
+      if ((x.k === 'home' && r.home) || (x.k === 'fav' && r.fav) || (x.k === 'search' && r.search) || (x.k === 'req' && r.req) || (r.lib && x.k === 'lib:' + r.lib)) cur = i;
     });
     var did = cur < 0 && r.hash.match(/[?&](?:id|parentId)=([0-9a-f]{32})/i);
     if (did && ApiClient.getAncestorItems) {
@@ -2284,7 +2297,7 @@
   // what each bar can hold on this server, and whether it shows
   function tsBar(key) {
     var libs = S.views.map(function (v) { return { id: 'lib:' + v.Id, label: v.Name, off: key === 'top' && v.CollectionType !== 'boxsets' }; });
-    var all = [{ id: 'home', label: T('home') }].concat(key === 'top' ? [{ id: 'fav', label: T('favs') }] : [], libs, [{ id: 'search', label: T('search') }]);
+    var all = [{ id: 'home', label: T('home') }].concat(key === 'top' ? [{ id: 'fav', label: T('favs') }] : [], libs, key === 'top' && CFG.req ? [{ id: 'req', label: T('req') }] : [], [{ id: 'search', label: T('search') }], key === 'side' && CFG.req ? [{ id: 'req', label: T('req') }] : []);
     if (key === 'side') {
       if (S.user && S.user.Policy && S.user.Policy.IsAdministrator) all.push({ id: 'dash', label: T('dash') });
       all.push({ id: 'menu', label: T('menu') });
@@ -2402,6 +2415,7 @@
     H.classList.remove('bf-ts-on');
     if (TS.from && TS.from.isConnected) TS.from.focus({ preventScroll: true });
   }
+  window.__bfNear = tsNear;   // for the windows of blackfrost-requests.js
   // up and down: the next line first, then what is closest on it
   function tsNear(a, k, list) {
     var mid = function (e) { var q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; }, m = mid(a), vert = /Up|Down/.test(k), sign = /Down|Right/.test(k) ? 1 : -1;

@@ -200,7 +200,7 @@ with sync_playwright() as p:
     ok("top bar: library shown, before Favorites, Home gone", t[0] == libs[movie] and t[1] == "Favoris" and "Accueil" not in t, t)
     r = g.evaluate(rail)
     ok("side bar order", r[1] == "Accueil" and r[-1] == "Menu", r)
-    ok("four or fewer: words kept", g.evaluate("()=>[...document.querySelectorAll('#bf-cap .bf-tab:not(.bf-tab-ic)')].length") == len(t) - 1, t)
+    ok("four or fewer: words kept", g.evaluate("()=>[...document.querySelectorAll('#bf-cap .bf-tab:not(.bf-tab-ic)')].length") == len(t) - 2, t)   # not the two that are icons only
     row = """()=>{var s=[...document.querySelectorAll('.homeSectionsContainer .emby-scroller')].filter(e=>e.offsetHeight).pop(),l=s.querySelector('.scrollSlider');
       if(!s.dataset.many){s.dataset.many=1;for(var i=0;i<14;i++)l.appendChild(l.querySelector('.card').cloneNode(true))}
       s.scrollIntoView({block:'center'});window.dispatchEvent(new Event('resize'));var c=[...l.querySelectorAll('.card')],b=s.previousElementSibling;
@@ -535,6 +535,265 @@ with sync_playwright() as p:
     ok("no script error", not d.errs, d.errs)
     bt.close()
 
+    print("requests")   # with the real TMDB: the test server needs the network
+    API = """async([m,p,b])=>{var r=await fetch(ApiClient.getUrl('Blackfrost/Requests'+p),{method:m,headers:{'Content-Type':'application/json','Authorization':'MediaBrowser Token="'+ApiClient.accessToken()+'"'},body:b?JSON.stringify(b):undefined});
+      var t=await r.text();return [r.status,t?JSON.parse(t):null]}"""
+    ITEM = """async([name,ids])=>{var u=ApiClient.getCurrentUserId(),r=await ApiClient.getItems(u,{Recursive:true,IncludeItemTypes:'Movie',SearchTerm:name,Fields:'ProviderIds'}),it=await ApiClient.getItem(u,r.Items[0].Id),was=it.ProviderIds;
+      if(ids){it.ProviderIds=Object.assign({},was,ids);await ApiClient.updateItem(it)}return was}"""
+    MEDIA = pathlib.Path(PWF).resolve().parent / "media"
+    CLIP = min((p for p in MEDIA.rglob("*") if p.suffix in (".mkv", ".mp4")), key=lambda p: p.stat().st_size)
+    br, r = sign_in(p, ADMIN, size=(1440, 900))
+    bv, v = sign_in(p, OTHER, size=(1280, 900))
+    v.context.route("**/Blackfrost/boot.js*", lambda x: x.fulfill(content_type="text/javascript", body=x.fetch().text().replace('"mode":"me"', '"mode":"all"', 1)))
+    reload(v)
+    api = lambda g, *a: g.evaluate(API, list(a) + [None] * (3 - len(a)))
+    lst = lambda g: api(g, "GET", "?lang=fr")[1]
+    clean = lambda: [api(r, "DELETE", "/%s/%d?everyone=true" % (x["Kind"], x["Id"])) for x in lst(r)]
+    clean()
+    extra = []
+    card = lambda g, t: g.locator('.bf-rq-c:has(b:text-is("%s"))' % t).first
+    find = lambda g, q: (g.fill(".bf-rq-bar input", q), g.wait_for_timeout(3500))
+    try:
+        nav = r.evaluate("()=>[[...document.querySelectorAll('#bf-cap .bf-tab')].map(e=>e.dataset.k),[...document.querySelectorAll('.bf-rail .bf-slot')].map(e=>e.getAttribute('aria-label'))]")
+        ok("top bar: left of the magnifier; side bar: under it", nav[0].index("req") + 1 == nav[0].index("search") and nav[1].index("Recherche") + 1 == nav[1].index("Demander un contenu"), nav)
+        r.click('.bf-tab[data-k="req"]')
+        r.wait_for_timeout(2500)
+        z = r.evaluate("()=>{var b=document.querySelector('.bf-rq'),i=b.querySelector('.bf-rq-bar').getBoundingClientRect();return {alone:b.classList.contains('alone'),mid:Math.abs(i.left+i.width/2-innerWidth/2),focus:document.activeElement===b.querySelector('input'),on:document.querySelector('.bf-tab.on').dataset.k,x:document.documentElement.scrollWidth-innerWidth,other:[...b.parentNode.children].filter(e=>e!==b&&e.offsetHeight).length}}")
+        ok("nothing asked: the field alone, in the middle, ready to type", z["alone"] and z["mid"] < 60 and z["focus"] and z["on"] == "req" and z["x"] <= 0 and z["other"] == 0, z)
+        find(r, "dune")
+        ok("a film of the library: available, opens it, cannot be asked for", card(r, "Dune").locator("small").inner_text() == "Déjà disponible" and card(r, "Dune").locator("a.bf-rq-l").count() == 1 and card(r, "Dune").locator("button").count() == 0)
+        ok("nor through the API", api(r, "POST", "", {"Kind": "movie", "Id": 438631, "Lang": "fr"})[1]["Status"] == "have")
+        r.click('.bf-rq-tabs [data-v="series"]')
+        ok("the type filters", set(r.evaluate("()=>[...document.querySelectorAll('.bf-rq-c')].map(e=>e.dataset.k.split(':')[0])")) == {"series"})
+        find(r, "bac nord")
+        r.keyboard.press("Escape")
+        r.wait_for_timeout(300)
+        ok("Escape empties the field", r.input_value(".bf-rq-bar input") == "")
+        find(r, "bac nord")
+        card(r, "BAC Nord").locator("button").click()
+        r.wait_for_selector(".bf-rq-t")
+        BAC = lst(r)[0]["Id"]
+        ok("a film: asked in one click, which can be undone", "Demande ajoutée" in r.inner_text(".bf-rq-t") and card(r, "BAC Nord").locator("small").inner_text() == "Demandé par toi" and len(lst(r)) == 1, lst(r))
+        r.click(".bf-rq-t button")
+        r.wait_for_timeout(2000)
+        ok("undone", lst(r) == [] and card(r, "BAC Nord").locator(".go").count() == 1)
+        card(r, "BAC Nord").locator("button").click()
+        r.wait_for_timeout(1500)
+        ok("twice the same: refused", api(v, "POST", "", {"Kind": "movie", "Id": BAC, "Lang": "fr"})[1]["Status"] in ("asked",), api(v, "POST", "", {"Kind": "movie", "Id": BAC, "Lang": "fr"}))
+        # seasons
+        find(r, "the office")
+        ok("a series partly here says so", card(r, "The Office (US)").locator("small").inner_text() == "En partie disponible")
+        card(r, "The Office (US)").locator("button").click()
+        r.wait_for_selector(".bf-rq-win")
+        go = lambda: (r.inner_text('.bf-rq-win [data-w="ok"]'), r.is_disabled('.bf-rq-win [data-w="ok"]'))
+        ok("seasons: nothing chosen, nothing to send", go() == ("Demander", True) and r.locator(".bf-rq-win [data-n]").count() == 10, go())
+        ok("what is here of a season", "2 sur 22 disponibles" in r.inner_text('.bf-rq-win [data-n="2"]'))
+        r.click('.bf-rq-win [data-w="all"]')
+        a1 = go()
+        r.click('.bf-rq-win [data-n="4"]')
+        a2 = (go(), r.get_attribute('.bf-rq-win [data-w="all"]', "aria-checked"))
+        ok("all the seasons in one click, then one less", a1 == ("Demander toutes les saisons", False) and a2 == (("Demander 8 saisons", False), "mixed"), (a1, a2))
+        r.click('.bf-rq-win [data-w="all"]')
+        r.click('.bf-rq-win [data-w="all"]')
+        ok("again: none", go()[1])
+        r.click('.bf-rq-win [data-n="1"]')
+        r.click('.bf-rq-win [data-n="3"]')
+        r.click('.bf-rq-win [data-w="ok"]')
+        r.wait_for_timeout(2500)
+        x = [t for t in lst(r) if t["Kind"] == "series"]
+        ok("two seasons asked for", len(x) == 1 and x[0]["MySeasons"] == [1, 3], x)
+        # another person: sees them, adds hers, cannot touch the others
+        v.evaluate("()=>{location.hash='#/search?bf=request'}")
+        v.wait_for_timeout(3000)
+        ok("everybody sees the list", v.locator(".bf-rq-c").count() == 2 and v.locator(".bf-rq-c button").count() == 0 and "Demandé par tester" in v.locator(".bf-rq-f").first.get_attribute("title"), v.evaluate("()=>document.querySelector('.bf-rq-body').innerText"))
+        api(v, "DELETE", "/movie/%d" % BAC)
+        ok("nobody removes another's request", len(lst(v)) == 2 and api(v, "DELETE", "/movie/%d?everyone=true" % BAC)[0] == 403)
+        find(v, "the office")
+        card(v, "The Office (US)").locator("button").click()
+        v.wait_for_selector(".bf-rq-win")
+        z = v.evaluate("()=>[...document.querySelectorAll('.bf-rq-win .bf-rq-s.off')].map(e=>e.innerText.split('\\n')[0].trim())")
+        ok("a season asked by somebody else cannot be asked again", z == ["Saison 1", "Saison 3"], z)
+        v.click('.bf-rq-win [data-n="5"]')
+        v.click('.bf-rq-win [data-w="ok"]')
+        v.wait_for_timeout(2500)
+        x = [t for t in lst(v) if t["Kind"] == "series"][0]
+        ok("one poster, two people, each their seasons", x["Seasons"] == [1, 3, 5] and x["MySeasons"] == [5] and len(x["People"]) == 2, x)
+        # change
+        r.click('.bf-rq-bar button')
+        r.wait_for_timeout(1500)
+        shot(r, "requests-list")
+        c = r.locator('.bf-rq-c[data-k="series:2316"]')
+        ok("the list: seasons in words, both faces", c.locator("small").inner_text() == "Saisons 1, 3, 5" and c.locator(".bf-rq-f").count() == 2, c.inner_text())
+        c.locator('[data-a="seasons"]').click()
+        r.wait_for_selector(".bf-rq-win")
+        z = (go(), r.locator('.bf-rq-win [aria-checked="true"]').count())
+        r.click('.bf-rq-win [data-n="3"]')
+        r.click('.bf-rq-win [data-w="ok"]')
+        r.wait_for_timeout(2000)
+        ok("one's own request can be changed", z == (("Enregistrer", True), 2) and [t for t in lst(r) if t["Kind"] == "series"][0]["MySeasons"] == [1], (z, lst(r)))
+        c.locator('[data-a="seasons"]').click()
+        r.wait_for_selector(".bf-rq-win")
+        r.mouse.click(300, 850)
+        r.wait_for_timeout(300)
+        ok("a click beside the window closes it", r.locator(".bf-rq-win").count() == 0 and "bf=request" in r.url)
+        # the administrator removes for everybody
+        api(v, "POST", "", {"Kind": "movie", "Id": 335984, "Lang": "fr"})
+        r.evaluate("()=>{document.dispatchEvent(new Event('visibilitychange'))}")
+        r.wait_for_timeout(1500)
+        c = r.locator('.bf-rq-c[data-k="movie:335984"]')
+        ok("the list follows what others ask", c.count() == 1)
+        c.locator('[data-a="dropall"]').click()
+        r.wait_for_timeout(1500)
+        ok("an administrator removes any request", not [t for t in lst(r) if t["Id"] == 335984])
+        # the same work under another number
+        was = r.evaluate(ITEM, ["Arrival", {"Tmdb": "999999999"}])
+        r.wait_for_timeout(1500)
+        z = api(r, "POST", "", {"Kind": "movie", "Id": 329865, "Lang": "fr"})[1]
+        ok("another TMDB number, same IMDb number: refused", z["Status"] == "have", z)
+        r.evaluate(ITEM, ["Arrival", {"Imdb": ""}])
+        r.wait_for_timeout(1500)
+        find(r, "premier contact 2016")
+        c = r.locator('.bf-rq-c[data-k="movie:329865"]')
+        c.locator("button").click()
+        r.wait_for_selector(".bf-rq-win.like")
+        shot(r, "requests-same")
+        ok("no common number, same title and year: the question", "Est-ce le même titre" in r.inner_text(".bf-rq-win") and "Déjà disponible" in r.inner_text(".bf-rq-win") and not [t for t in lst(r) if t["Id"] == 329865])
+        r.click('.bf-rq-win [data-w="other"]')
+        r.wait_for_timeout(2000)
+        ok("asked anyway", len([t for t in lst(r) if t["Id"] == 329865]) == 1)
+        r.evaluate(ITEM, ["Arrival", {"Tmdb": was["Tmdb"], "Imdb": was["Imdb"]}])
+        r.wait_for_timeout(1500)
+        ok("identified at last: off the list", not [t for t in lst(r) if t["Id"] == 329865])
+        # what arrives leaves the list by itself
+        r.click('.bf-rq-bar button')
+        film, saison = MEDIA / "Movies/BAC Nord (2021)", MEDIA / "TV/The Office (2005)/Season 01"
+        film.mkdir(parents=True, exist_ok=True)
+        saison.mkdir(parents=True, exist_ok=True)
+        shutil.copy(CLIP, film / ("BAC Nord (2021)" + CLIP.suffix))
+        for n in range(1, 6):
+            shutil.copy(CLIP, saison / ("The Office S01E%02d%s" % (n, CLIP.suffix)))
+        # two series of the library whose seasons are all here but the last: one season out, one only announced
+        for show, name, n1, n2 in (("Lioness (2023)", "Lioness", 8, 8), ("Severance (2022)", "Severance", 9, 10)):
+            for s_, n in ((1, n1), (2, n2)):
+                d = MEDIA / "TV" / show / ("Season %02d" % s_)
+                d.mkdir(parents=True, exist_ok=True)
+                for e in range(1, n + 1):
+                    q = d / ("%s S%02dE%02d%s" % (name, s_, e, CLIP.suffix))
+                    if not list(d.glob("%s S%02dE%02d.*" % (name, s_, e))):
+                        shutil.copy(CLIP, q)
+                        extra.append(q)
+        SCAN = "()=>ApiClient.ajax({type:'POST',url:ApiClient.getUrl('Library/Refresh')})"
+        r.evaluate(SCAN)
+        for _ in range(40):
+            r.wait_for_timeout(3000)
+            x = lst(r)
+            if not [t for t in x if t["Id"] == BAC]:
+                break
+        r.wait_for_timeout(8000)
+        ok("the film has arrived: off the list", not [t for t in lst(r) if t["Id"] == BAC], x)
+        for _ in range(40):   # the scan goes on after the film
+            s1 = [q for q in api(r, "GET", "/Series/2316?lang=fr")[1]["Seasons"] if q["Number"] == 1][0]
+            if s1["Have"] >= 5:
+                break
+            r.wait_for_timeout(3000)
+        ok("five episodes out of six: the season stays", s1["Have"] == 5 and [t for t in lst(r) if t["Id"] == 2316][0]["MySeasons"] == [1], s1)
+        shutil.copy(CLIP, saison / ("The Office S01E06" + CLIP.suffix))
+        r.evaluate(SCAN)
+        for _ in range(40):
+            r.wait_for_timeout(3000)
+            x = [t for t in lst(v) if t["Id"] == 2316]
+            if x and x[0]["Seasons"] == [5]:
+                break
+        ok("the whole season: off the list, the other person's stays", x and x[0]["Seasons"] == [5] and len(x[0]["People"]) == 1, x)
+        r.wait_for_timeout(2000)
+        r.evaluate("()=>{document.dispatchEvent(new Event('visibilitychange'))}")
+        r.wait_for_timeout(1500)
+        ok("and off the page", r.locator(".bf-rq-c").count() == 1)
+        # a series already here, with one more season
+        for q, k, soon in (("lioness 2023", "series:113962", False), ("severance", "series:95396", True)):
+            for _ in range(30):
+                z = {x["Number"]: x for x in api(r, "GET", "/Series/%s?lang=fr" % k.split(":")[1])[1]["Seasons"]}
+                if z[1]["State"] == z[2]["State"] == "have":
+                    break
+                r.wait_for_timeout(3000)
+            find(r, q)
+            c = r.locator('.bf-rq-c[data-k="%s"]' % k)
+            t = c.locator("small").inner_text()
+            ok(q + ": every season here but the third, which can be asked for", t == ("Saison 3 à venir" if soon else "Saison 3 manquante") and c.locator("button.go").count() == 1, (t, z))
+            c.locator("button.go").click()
+            r.wait_for_selector(".bf-rq-win")
+            w = r.evaluate("()=>[[...document.querySelectorAll('.bf-rq-win [data-n][aria-checked=true]')].map(e=>e.dataset.n),document.querySelectorAll('.bf-rq-win .off').length>=2]")
+            ok(q + ": the third is ticked, the others available", w == [["3"], True] and go() == ("Demander 1 saison", False), (w, go()))
+            shot(r, "requests-new-season-" + q[:4])
+            r.click('.bf-rq-win [data-w="ok"]')
+            r.wait_for_timeout(2500)
+            x = [t for t in lst(r) if "%s:%d" % (t["Kind"], t["Id"]) == k]
+            ok(q + ": asked, and it stays on the list", len(x) == 1 and x[0]["MySeasons"] == [3] and c.locator("small").inner_text() == "Demandé par toi", (x, c.inner_text()))
+        # TMDB unreachable
+        r.context.route("**/Blackfrost/Requests/Search*", lambda x: x.fulfill(status=502, body=""))
+        find(r, "nord")
+        ok("TMDB down: said, with a way to try again", "TMDB ne répond pas" in r.inner_text(".bf-rq-body") and r.locator('.bf-rq-body [data-a="retry"]').count() == 1)
+        r.context.unroute("**/Blackfrost/Requests/Search*")
+        r.click('.bf-rq-body [data-a="retry"]')
+        r.wait_for_timeout(3000)
+        ok("it works again", r.locator(".bf-rq-c").count() > 5)
+        find(r, "zzqqxxww")
+        ok("no title", "Aucun titre trouvé" in r.inner_text(".bf-rq-body"))
+        # Search is still Search
+        r.click('.bf-tab[data-k="search"]')
+        r.wait_for_timeout(2500)
+        ok("Search: Jellyfin's page, untouched", r.locator(".bf-rq").count() == 0 and r.locator("#searchTextInput:visible").count() == 1 and r.evaluate("()=>document.querySelector('.bf-tab.on').dataset.k") == "search")
+        r.evaluate("()=>document.getElementById('bf-back').click()")   # hidden by the settings tested above
+        r.wait_for_timeout(2500)
+        ok("back: the search as it was left", "bf=request" in r.url and r.input_value(".bf-rq-bar input") == "zzqqxxww", r.url)
+        ok("signed out: nothing", r.evaluate("async()=>(await fetch(ApiClient.getUrl('Blackfrost/Requests'))).status") == 401)
+        ok("no script error", not r.errs and not v.errs, (r.errs, v.errs))
+    finally:
+        for d in (MEDIA / "Movies/BAC Nord (2021)", MEDIA / "TV/The Office (2005)/Season 01"):
+            shutil.rmtree(d, ignore_errors=True)
+        for q in extra:
+            q.unlink(missing_ok=True)
+        shutil.rmtree(MEDIA / "TV/Severance (2022)", ignore_errors=True)
+        r.evaluate("()=>ApiClient.ajax({type:'POST',url:ApiClient.getUrl('Library/Refresh')})")
+        clean()
+        bv.close()
+        br.close()
+    for name, kw in (("small window", {"size": (900, 700)}), ("phone", {"layout": "mobile", "size": (390, 844)}), ("TV", {"layout": "tv", "size": (1920, 1080)})):
+        br, r = sign_in(p, ADMIN, **kw)
+        api(r, "POST", "", {"Kind": "movie", "Id": BAC, "Lang": "fr"})
+        r.evaluate("()=>{location.hash='#/search?bf=request'}")
+        r.wait_for_timeout(3500)
+        z = r.evaluate("()=>{var c=document.querySelector('.bf-rq-c'),b=c&&c.querySelector('button'),q=b&&b.getBoundingClientRect();return {n:document.querySelectorAll('.bf-rq-c').length,w:q&&q.width,x:document.documentElement.scrollWidth-innerWidth,nav:!!document.querySelector('.bf-pn-s.on[href*=\"bf=request\"],.bf-slot.on[href*=\"bf=request\"]')}}")
+        ok(name + ": the list, nothing sticks out", z["n"] == 1 and z["x"] <= 0 and z["nav"] and z["w"] >= (44 if name == "phone" else 34), z)
+        shot(r, "requests-list-" + name.replace(" ", "-"))
+        find(r, "the office")
+        ok(name + ": results", r.locator(".bf-rq-c").count() > 5 and r.evaluate("()=>document.documentElement.scrollWidth-innerWidth") <= 0)
+        if name == "TV":
+            r.evaluate("()=>document.querySelector('.bf-rq-c button').focus()")
+            r.keyboard.press("ArrowRight")
+            r.wait_for_timeout(300)
+            ok("TV: the remote goes from poster to poster", r.evaluate("()=>[...document.querySelectorAll('.bf-rq-c')].indexOf(document.activeElement.closest('.bf-rq-c'))") == 1, r.evaluate("()=>document.activeElement.outerHTML.slice(0,200)"))
+            r.keyboard.press("ArrowLeft")
+            r.wait_for_timeout(300)
+            r.keyboard.press("Enter")
+        else:
+            r.locator('.bf-rq-c[data-k="series:2316"] button').click()
+        r.wait_for_selector(".bf-rq-win")
+        r.wait_for_timeout(500)
+        z = r.evaluate("()=>{var q=document.querySelector('.bf-rq-win').getBoundingClientRect(),o=document.querySelector('.bf-rq-win [data-w=ok]').getBoundingClientRect();return [q.left>=0,q.right<=innerWidth,q.top>=0,q.bottom<=innerHeight+1,o.bottom<=innerHeight]}")
+        ok(name + ": the seasons fit", all(z), z)
+        shot(r, "requests-seasons-" + name.replace(" ", "-"))
+        if name == "TV":
+            for k in ("ArrowDown", "Enter", "ArrowDown", "Enter"):
+                r.keyboard.press(k)
+            ok("TV: two seasons ticked with the remote", r.locator('.bf-rq-win [data-n][aria-checked="true"]').count() == 2, r.evaluate("()=>document.activeElement.innerText"))
+        r.keyboard.press("Escape")
+        r.wait_for_timeout(300)
+        ok(name + ": Back closes, on the same poster", r.locator(".bf-rq-win").count() == 0 and "bf=request" in r.url and r.evaluate("()=>!!document.activeElement.closest('[data-k=\"series:2316\"]')"), r.evaluate("()=>document.activeElement.outerHTML.slice(0,200)"))
+        clean()
+        ok(name + ": no script error", not r.errs, r.errs)
+        br.close()
+
     print("next episode")
     bt, d = sign_in(p, ADMIN)
     eps = d.evaluate("""async()=>{var u=ApiClient.getCurrentUserId(),l=(await ApiClient.getItems(u,{Recursive:true,IncludeItemTypes:'Episode',SortBy:'SeriesSortName,ParentIndexNumber,IndexNumber'})).Items;
@@ -681,12 +940,12 @@ with sync_playwright() as p:
         b1 = g.locator('.bfs [data-bar="top:%d"]' % i)
         if b1.get_attribute("aria-checked") == "false":
             b1.click()
-    ok("preview: more than four, icons only", g.evaluate("()=>[...document.querySelectorAll('.bfs .cap span')].filter(s=>s.querySelector('svg')).length") == 3)
+    ok("preview: more than four, icons only", g.evaluate("()=>[...document.querySelectorAll('.bfs .cap span')].filter(s=>s.querySelector('svg')).length") == 4)
     shot(g, "3b-plus-de-quatre")
     save(g)
     reload(g, 8000)
     many = g.evaluate("()=>[...document.querySelectorAll('#bf-cap .bf-tab-ic')].map(a=>a.title)")
-    ok("more than four: Home and Favorites as icons, named on hover", sorted(many) == ["Accueil", "Favoris", "Recherche"], many)
+    ok("more than four: Home and Favorites as icons, named on hover", sorted(many) == ["Accueil", "Demander un contenu", "Favoris", "Recherche"], many)
     settings(g)
     for s in ("look", "nav", "home"):
         tab(g, s)
@@ -739,17 +998,17 @@ with sync_playwright() as p:
 
     print("updates")
     tab(g, "upd")
-    publish("1.1.0", broken=True)
+    publish("9.1.0", broken=True)
     g.click('.bfs [data-act="check"]')
     g.wait_for_timeout(1500)
     g.click('.bfs [data-act="install"]')
     g.wait_for_timeout(2500)
     ok("wrong checksum: refused", "refusée" in g.inner_text(".bfs .box") and "Thème " + V in g.inner_text(".bfs .box"), g.inner_text(".bfs .box"))
-    publish("1.1.0", plugin="9.0.0.0")
+    publish("9.1.0", plugin="9.0.0.0")
     g.click('.bfs .box button')
     g.wait_for_timeout(1500)
     ok("needs a newer plugin: said", "plugin" in g.inner_text(".bfs .box"), g.inner_text(".bfs .box"))
-    publish("1.1.0")
+    publish("9.1.0")
     g.click('.bfs .box button')
     g.wait_for_timeout(2500)
     if g.locator('.bfs [data-act="install"]').count():
@@ -757,10 +1016,10 @@ with sync_playwright() as p:
         g.wait_for_timeout(2500)
     g.wait_for_selector(".bfs .box", timeout=15000)
     g.wait_for_timeout(1500)
-    ok("installed", "Thème 1.1.0" in g.inner_text(".bfs .box") and "À jour" in g.inner_text(".bfs .box"), g.inner_text(".bfs .box"))
+    ok("installed", "Thème 9.1.0" in g.inner_text(".bfs .box") and "À jour" in g.inner_text(".bfs .box"), g.inner_text(".bfs .box"))
     shot(g, "7-mise-a-jour")
     reload(g, 8000)
-    ok("the new theme is served, no restart", "1.1.0" in g.evaluate(VAR, "--bf-test"))
+    ok("the new theme is served, no restart", "9.1.0" in g.evaluate(VAR, "--bf-test"))
     settings(g)
     tab(g, "upd")
     g.locator(".bfs [data-use]").last.click()
@@ -773,10 +1032,10 @@ with sync_playwright() as p:
     g.wait_for_timeout(3000)
     cur = "()=>ApiClient.getJSON(ApiClient.getUrl('Blackfrost/Theme')).then(s=>s.theme.version)"
     ok("the night leaves a version gone back from", g.evaluate(cur) == V, g.evaluate(cur))
-    publish("1.2.0")
+    publish("9.2.0")
     g.evaluate(run, "BlackfrostUpdateTheme")
     g.wait_for_timeout(3000)
-    ok("the night installs a newer one", g.evaluate(cur) == "1.2.0", g.evaluate(cur))
+    ok("the night installs a newer one", g.evaluate(cur) == "9.2.0", g.evaluate(cur))
 
     print("languages")
     settings(g)

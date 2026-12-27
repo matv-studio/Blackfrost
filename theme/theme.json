@@ -1,13 +1,14 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "date": "2026-12-27",
   "minPlugin": "1.0.0.0",
   "files": {
-    "blackfrost-boot.js": "65e9be2c1e1e14d10f0328a1a5c1d4b0427243e433a2be721bfd70b9d60478ab",
+    "blackfrost-boot.js": "d0f21102626d11251bf8ffe730eba9b6ebe3036314a6815ca40a6a9bcc9a0b71",
     "blackfrost-login.js": "77a8bc5998eb8b1800ae662d2a99e5460ea3bc8c1902f8e26488b1242b37c8c6",
-    "blackfrost-pages.js": "38e1029662307f96ce99644993b272bc6806f0d96470ccfb14c7fb07d85d3810",
-    "blackfrost.css": "2feb158d895bf4e42f19470d309b57c603e81b8be56a65948b09d3a097f2097a",
-    "blackfrost.js": "c45556f045ba0ef5f0d73438e3a22841d3b431bb223e78e16bb6cf854b8672c1",
-    "settings.js": "c7d415ae053b839152455460b88eb090bf8f550b67efc620256915fba85488cc"
+    "blackfrost-pages.js": "e966fcf10bea7a3a7563b88d0050eb61c7f1e6a3db54cdb90c4f3c396a4e6937",
+    "blackfrost-requests.js": "b8289d68e773af6aa0e339b39516c115b5a9bfb531db7c9df5463265f0ec50ec",
+    "blackfrost.css": "9c165b970f0c464fd34dfbf7b28ea35e6a93e0de4a78bffada50d1718b5b418c",
+    "blackfrost.js": "ef72d50d05d93181cdaf6195408091af560055c44f5cc766f852e5ff2dce97a1",
+    "settings.js": "4937503d427dabbccc9d7ef4642202eb657dd34c23e243449f3d483e2f3d9efc"
   }
 }

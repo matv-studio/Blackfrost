@@ -32,7 +32,7 @@
     var old = read('bf-prefs'), k;   // the two choices of Settings > Display, up to theme 1.0.8
     mine = uid ? read('bf-user-' + uid) : {};
     for (k in C) delete C[k];
-    Object.assign(C, B.cfg || {}, { tz: B.tz });
+    Object.assign(C, B.cfg || {}, { tz: B.tz, req: B.req === true });   // req: this plugin has the requests
     ['bars', 'calm'].forEach(function (n) { if (typeof old[n] === 'boolean') C[n] = old[n]; });
     MINE.forEach(function (n) { if (mine[n] != null) C[n] = mine[n]; });
   }
@@ -123,7 +123,7 @@
     place(); if (!link.parentNode) D.head.appendChild(link);
     window.addEventListener('hashchange', place); window.addEventListener('popstate', place);
     wrap('pushState'); wrap('replaceState');
-    ['blackfrost-login.js', 'blackfrost.js', 'blackfrost-pages.js'].forEach(function (n) {
+    ['blackfrost-login.js', 'blackfrost.js', 'blackfrost-pages.js', 'blackfrost-requests.js'].forEach(function (n) {
       var s = D.createElement('script'); s.src = file(n); s.async = false; D.head.appendChild(s);
     });
   }
