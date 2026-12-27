@@ -67,8 +67,18 @@
     while ((lum(fg) + .05) / .053 < 3 && (w += .04) < 1) fg = c.map(function (x) { return Math.round(x + (255 - x) * w); });
     st.setProperty('--bf-accent-fg', 'rgb(' + fg.join(',') + ')');
     st.setProperty('--bf-ts-dot', lum(fg) > .4 ? '#0a0a0b' : '#fff');   // the switch's dot on it
+    // buttons: tinted glass. A light accent with little colour (white, grey, pale tones) turns to dull grey as glass:
+    // it gets denser, up to 88 %, and its text dark. Text: whichever reads best on the result
+    var M = Math.max.apply(0, c), k = function (x) { return Math.max(0, Math.min(1, x)); };
+    var up = k((.4 - (M ? (M - Math.min.apply(0, c)) / M : 0)) / .28) * k((lum(c) - .35) / .3), o = .42 + .46 * up;
+    var a1 = function (x) { return 'rgb(' + c.join(' ') + ' / ' + x.toFixed(3) + ')'; }, seen = lum(c.map(function (x) { return x * o + 10 * (1 - o); }));
+    st.setProperty('--bf-btn', 'linear-gradient(' + a1(o) + ',' + a1(o) + ') rgba(10,10,11,.6)');
+    st.setProperty('--bf-btn-ring', 'inset 0 0 0 1px ' + a1(.55 + .35 * up));
+    st.setProperty('--bf-btn-ink', (seen + .05) / .053 > 1.05 / (seen + .05) ? '#0a0a0b' : '#ffffff');
+    H.classList.toggle('bf-pale', up > .3);
     st.setProperty('--bf-accent-ink', light ? '#0a0a0b' : '#ffffff');
-    H.classList.toggle('bf-wide', C.reach === 'wide');
+    // white, grey: nothing to extend, the scope only means something with a colour
+    H.classList.toggle('bf-wide', C.reach === 'wide' && Math.max.apply(0, c) - Math.min.apply(0, c) > 24);
     if (C.radius != null && isFinite(C.radius)) st.setProperty('--bf-r-card', Math.max(0, Math.min(40, +C.radius)) + 'px');
     if (C.logo === 'jellyfin') logo = BASE + '/web/favicons/touchicon144.png';
     else if (C.logo === 'image' && C.logoUrl) logo = /^(https?:)?\/\//.test(C.logoUrl) ? C.logoUrl : BASE + '/' + C.logoUrl.replace(/^\/+/, '');

@@ -122,6 +122,48 @@
     [['bf-nohero', CFG.hero === false], ['bf-noback', CFG.back === false], ['bf-nologo', CFG.logo === 'none'], ['bf-playcorner', CFG.play !== 'center']].forEach(function (c) { H.classList.toggle(c[0], c[1]); });
   }
   applyLook();
+  // a short glide, ours: the browser's own ("smooth") is off in Jellyfin Desktop, where a row jumped. A new target
+  // while it moves goes on from where it is; the wheel or a drag stops it
+  function glide(sc, to, vert) {
+    var k = vert ? 'scrollTop' : 'scrollLeft', from = sc[k], t0 = 0, id = 0, max = vert ? sc.scrollHeight - innerHeight : sc.scrollWidth - sc.clientWidth;
+    to = Math.max(0, Math.min(max, to));
+    if (sc.bfStop) sc.bfStop();
+    if (Math.abs(to - from) < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) { sc[k] = to; return; }
+    var ms = Math.min(460, 220 + Math.abs(to - from) * .16);
+    sc.bfStop = function () { cancelAnimationFrame(id); window.removeEventListener('wheel', sc.bfStop); sc.bfStop = null; };
+    window.addEventListener('wheel', sc.bfStop, { passive: true });
+    id = requestAnimationFrame(function step(now) {
+      if (!t0) t0 = now - 8;
+      var p = Math.min(1, (now - t0) / ms);
+      sc[k] = from + (to - from) * (1 - Math.pow(1 - p, 3));
+      if (p < 1) id = requestAnimationFrame(step); else if (sc.bfStop) sc.bfStop();
+    });
+  }
+  /* ---------- Jellyfin Desktop: black squares. Qt can show a picture of the page before the graphics card has finished
+     drawing it, and a page at rest is not drawn again: the unfinished picture stays until something moves (seen on a
+     recording: 2.1 s, mended by the next movement). So, after each change, the window is drawn a few more times;
+     everything is ready by then and these pictures are complete ---------- */
+  (function () {
+    if (!DESK_APP) return;
+    var s = null, x = 0, last = 0, ts = [];
+    function nudge(end) {
+      if (!s) { s = D.createElement('div'); s.className = 'bf-heal'; s.setAttribute('aria-hidden', 'true'); }
+      s.style.display = end ? 'none' : '';   // hidden, not taken out: that would wake every watcher of the page
+      if (end) return;
+      if (!s.isConnected) (D.body || H).appendChild(s);
+      x ^= 1; s.style.transform = 'translateX(' + x + 'px)';
+    }
+    function heal(e) {
+      if (e && s && e.target === s) return;   // never its own doing
+      var now = Date.now(); if (now - last < 30) return; last = now;
+      ts.forEach(clearTimeout);
+      ts = [50, 130, 260, 480, 850, 1300].map(function (ms, i, l) { return setTimeout(nudge, ms, i === l.length - 1); });
+    }
+    ['scroll', 'wheel', 'load', 'transitionend', 'animationend', 'mouseover', 'mousedown', 'mouseup', 'keydown', 'focusin'].forEach(function (n) { D.addEventListener(n, heal, { capture: true, passive: true }); });
+    ['resize', 'hashchange', 'focus'].forEach(function (n) { window.addEventListener(n, heal); });
+    new MutationObserver(function (l) { if (l.some(function (m) { return [].concat([].slice.call(m.addedNodes), [].slice.call(m.removedNodes)).some(function (n) { return n !== s; }); })) heal(); }).observe(H, { childList: true, subtree: true });
+    heal();
+  })();
   // our ‹ › on the rows when the scroll bars are hidden (Jellyfin's never come: nativeRows in blackfrost-boot.js)
   function rowArrows() {
     if (!H.classList.contains('bf-nobars')) return;
@@ -145,7 +187,7 @@
           var x0 = cards[0].getBoundingClientRect().left, edges = cards.map(function (c) { return c.getBoundingClientRect().left - x0; });
           var next = fwd ? edges.filter(function (x) { return x > from + 2; })[0] : edges.filter(function (x) { return x < from - 2; }).pop();
           b.bfTo = Math.max(0, Math.min(max, next == null ? (fwd ? max : 0) : next)); b.bfAt = now;
-          sc.scrollTo({ left: b.bfTo, behavior: 'smooth' });
+          glide(sc, b.bfTo);
         });
         sc.addEventListener('scroll', function () { arrowState(sc, b); }, { passive: true });
         box.classList.add('emby-scroller-container');
@@ -172,7 +214,7 @@
     var b = el('div', 'bf-bar' + (vert ? ' bf-vbar' : '')), t = D.createElement('i'), page = vert && sc === D.scrollingElement, grab = null, size = 0, room = 0;
     b.setAttribute('aria-hidden', 'true'); b.appendChild(t);
     function max() { return vert ? sc.scrollHeight - (page ? innerHeight : sc.clientHeight) : sc.scrollWidth - sc.clientWidth; }
-    function to(v, smooth) { sc.scrollTo({ top: vert ? v : sc.scrollTop, left: vert ? sc.scrollLeft : v, behavior: smooth ? 'smooth' : 'auto' }); }
+    function to(v, smooth) { if (smooth) return glide(sc, v, vert); if (sc.bfStop) sc.bfStop(); sc[vert ? 'scrollTop' : 'scrollLeft'] = v; }
     function draw() {
       var m = max(), off = m <= 2;
       if (b.classList.contains('off') !== off) b.classList.toggle('off', off);
@@ -215,6 +257,50 @@
       n.bfDraw();
     });
   }
+  // hold the button and drag: the row follows the pointer, then glides to a stop. Under 6 px it is a click.
+  // Jellyfin's own drag went with its scroller (nativeRows, blackfrost-boot.js)
+  (function () {
+    var g = null, eat = 0, raf = 0;
+    function still() { cancelAnimationFrame(raf); }
+    D.addEventListener('mousedown', function (e) {
+      if (e.button || e.isTrusted === false || H.classList.contains('bf-tv') || !H.classList.contains('layout-desktop')) return;
+      var sc = e.target.closest && e.target.closest('.emby-scroller');
+      if (!sc || sc.getAttribute('data-horizontal') === 'false' || e.target.closest('.cardOverlayButton, .bf-sel, .itemSelectionPanel, input') || sc.scrollWidth - sc.clientWidth <= 2) return;
+      still(); if (sc.bfStop) sc.bfStop(); g = { sc: sc, x: e.clientX, left: sc.scrollLeft, on: false, v: 0, px: e.clientX, t: e.timeStamp, el: e.target };
+    }, true);
+    window.addEventListener('mousemove', function (e) {
+      if (!g) return;
+      if (!(e.buttons & 1)) { end(); return; }
+      var d = e.clientX - g.x;
+      if (!g.on) {
+        if (Math.abs(d) < 6) return;
+        g.on = true; H.classList.add('bf-drag');
+        // Jellyfin's long press would select the card after 550 ms: tell it the button is up
+        g.el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+      }
+      e.preventDefault();
+      var dt = Math.max(1, e.timeStamp - g.t); g.v = .7 * (e.clientX - g.px) / dt + .3 * g.v; g.px = e.clientX; g.t = e.timeStamp;
+      g.sc.scrollLeft = g.left - d;
+    }, true);
+    function end(e) {
+      var o = g; g = null;
+      if (!o || !o.on) return;
+      H.classList.remove('bf-drag'); eat = Date.now();
+      var v = e && e.timeStamp - o.t > 80 ? 0 : o.v, last = performance.now();   // held still before letting go: no glide
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      (function step(now) {
+        var dt = Math.min(40, now - last); last = now;
+        o.sc.scrollLeft -= v * dt; v *= Math.pow(.995, dt);
+        if (Math.abs(v) > .03) raf = requestAnimationFrame(step);
+      })(last);
+    }
+    window.addEventListener('mouseup', function (e) { if (e.isTrusted) end(e); }, true);
+    window.addEventListener('blur', function () { end(); });
+    window.addEventListener('wheel', still, { passive: true });
+    // the click that ends a drag opens nothing
+    window.addEventListener('click', function (e) { if (eat && Date.now() - eat < 120 && e.isTrusted) { e.preventDefault(); e.stopImmediatePropagation(); } eat = 0; }, true);
+    D.addEventListener('dragstart', function (e) { if (g && e.target.closest && e.target.closest('.emby-scroller')) e.preventDefault(); }, true);
+  })();
   function arrowState(sc, b) {
     var max = sc.scrollWidth - sc.clientWidth, x = Math.abs(sc.scrollLeft), bt = b.children;
     b.classList.toggle('hide', max <= 2);
@@ -392,12 +478,12 @@
     H.classList.toggle('bf-selecting', !!D.querySelector('.itemSelectionPanel'));
     D.querySelectorAll('.cardOverlayContainer:not([data-bf-sel])').forEach(function (o) {
       o.setAttribute('data-bf-sel', '');
-      var card = o.closest('.card'), list = card && card.closest('.itemsContainer'), box = card && card.querySelector('.cardBox');
+      var card = o.closest('.card'), list = card && card.closest('.itemsContainer'), box = card && card.querySelector('.cardScalable');
       if (!box || !list || list.getAttribute('data-multiselect') === 'false' || card.classList.contains('personCard')) return;
       if (box.querySelector(':scope > .bf-sel')) return;
       // Jellyfin's own empty selection box (the markup emby-checkbox draws for multiSelectCheckboxOutline), in the
-      // card box like Jellyfin's (outside the picture's hover zoom), so ticked or not it is the same box at the same
-      // place; the input is never shown nor ticked. The CSS shows it on the Continue Watching / Next Up rows only
+      // picture's frame: it grows with it, as the other buttons. The input is never shown nor ticked. The CSS shows it
+      // on the Continue Watching / Next Up rows only
       var b = el('span', 'bf-sel', '<input type="checkbox" class="emby-checkbox" tabindex="-1" aria-hidden="true"><span></span>' +
         '<span class="checkboxOutline multiSelectCheckboxOutline"><span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>' +
         '<span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span></span>');
@@ -2184,6 +2270,9 @@
   function isTv() { return H.classList.contains('layout-tv') || H.classList.contains('bf-tv'); }
   function isPhone() { return H.classList.contains('layout-mobile'); }
   function accentNow() { return /^#[0-9a-f]{6}$/i.test(CFG.accent || '') ? CFG.accent.toLowerCase() : '#f5f5f4'; }
+  // white or grey: no accent scope to choose
+  function noHue(h) { var n = parseInt(h.slice(1), 16), a = [n >> 16, (n >> 8) & 255, n & 255]; return Math.max.apply(0, a) - Math.min.apply(0, a) <= 24; }
+  function tsReach() { var b = TS.box && TS.box.querySelector('[data-set="reach"]'), r = b && b.closest('.bf-ts-r'); if (r) r.hidden = noHue(accentNow()); }
   function tsSeg(k, label, list, cur) {
     return '<div class="bf-ts-r"><b>' + label + '</b><div class="bf-ts-seg" role="group" aria-label="' + label + '">' + list.map(function (o) {
       return '<button type="button" data-set="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '"' + (o[2] ? ' title="' + o[2] + '"' : '') + '>' + o[1] + '</button>';
@@ -2228,7 +2317,7 @@
     [].forEach.call(b.querySelectorAll('[data-tab]'), function (t) { t.setAttribute('aria-pressed', t.getAttribute('data-tab') === TS.tab); });
     b.querySelector('.bf-ts-b').innerHTML = tsBody();
     b.querySelector('.bf-ts-b').scrollTop = y;
-    tsPick();
+    tsPick(); tsReach();
     if (keep) { var n = [].filter.call(b.querySelectorAll('button,input,a'), function (x) { return tsKey(x) === keep; })[0]; if (n) n.focus({ preventScroll: true }); }
   }
   function tsKey(e) { return ['data-set', 'data-v', 'data-sw', 'data-bar', 'data-id', 'data-act', 'data-tab'].map(function (k) { return e.getAttribute(k) || ''; }).join('|') + e.className; }
@@ -2241,7 +2330,7 @@
     if (D.activeElement !== li) li.value = Math.round(c[2] * 100);
     if (D.activeElement !== hx) hx.value = accentNow();
   }
-  function tsSet(k, v) { if (window.__bfUser) window.__bfUser.set(k, v); }
+  function tsSet(k, v) { if (window.__bfUser) window.__bfUser.set(k, v); tsReach(); }
   function tsWheel(e, w) {
     var r = w.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
     TS.hue = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360;
@@ -2261,6 +2350,7 @@
       '<div class="bf-ts-b"></div><div class="bf-ts-f"><button type="button" data-act="reset" title="' + T('tsResetH') + '">' + T('tsReset') + '</button></div>';
     D.body.appendChild(veil); D.body.appendChild(b); TS.veil = veil;
     veil.addEventListener('click', tsClose);
+    D.addEventListener('mousedown', tsOut, true); D.addEventListener('click', tsOut, true);
     b.addEventListener('click', function (e) {
       var t = e.target.closest('button'); if (!t) return;
       var act = t.getAttribute('data-act'), k = t.getAttribute('data-set');
@@ -2297,8 +2387,16 @@
     (isTv() ? b.querySelector('[data-tab]') : b.querySelector('.bf-ts-x')).focus({ preventScroll: true });
     H.classList.add('bf-ts-on');
   }
+  // a click beside the window closes it and does nothing else. No layer over the page for that: it held back every
+  // hover, so nothing drew the page again after an unfinished picture (see heal)
+  function tsOut(e) {
+    if (!TS.box || TS.box.contains(e.target) || e.target === TS.veil) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.type === 'click') tsClose();
+  }
   function tsClose() {
     if (!TS.box) return;
+    D.removeEventListener('mousedown', tsOut, true); D.removeEventListener('click', tsOut, true);
     window.removeEventListener('keydown', tsKeys, true);
     TS.box.remove(); TS.veil.remove(); TS.box = null;
     H.classList.remove('bf-ts-on');

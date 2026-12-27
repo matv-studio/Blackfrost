@@ -89,3 +89,15 @@ Jellyfin 12.4 n'a pas de réglage : l'encart arrive 30 à 40 s avant la fin (ép
 ## D29 - Zoom vers le haut, titre au-dessus (27/12/2026)
 Demande de l'utilisateur. Le point fixe du zoom passe à 92 % de la hauteur : l'affiche ne descend presque plus sur le titre (0,5 % au lieu de 3 %). Le titre est dessiné au-dessus du zoom, de l'ombre et du halo. L'annonce sous le profil se réduit à un titre et au chemin du menu, sans bouton.
 Halo à la couleur d'accent dans tous les modes, plus seulement en effets réduits ; contour de 1 px qui s'efface vers le haut selon une courbe (fort au pied, nul avant les coins du haut). Place au-dessus des rangées portée à 32 px (×k) : l'affiche agrandie y était coupée.
+
+## D30 - Voir l'affiche sous le pointeur (27/12/2026)
+Demande de l'utilisateur. Voile noir ramené de 82 % sur 78 % de la hauteur à 58 % sur 48 %, arrêté au-dessus de la barre de progression ; les cartes voisines ne s'assombrissent plus. Le fond des petits boutons ronds est renforcé pour rester lisible sur une affiche blanche. Portée de l'accent masquée (et ignorée) quand l'accent est blanc ou gris. Style des boutons selon la couleur : propositions sur le canevas, page « Boutons », choix en attente.
+
+## D31 - Rangées et lecteur (27/12/2026)
+Demandes de l'utilisateur. Glisser avec le bouton tenu : au-delà de 6 px, la rangée suit puis glisse encore un peu ; l'appui long de Jellyfin (sélection) est annulé et le clic qui suit n'ouvre rien. Survol limité à l'affiche et au texte. Case de sélection placée dans le cadre de l'affiche (elle grandit avec) ; pendant une sélection, les affiches ne grandissent plus, pour que la case de Jellyfin et la nôtre coïncident. Halo décalé vers le bas et raccourci plutôt que masqué : un masque sur la rangée serait recalculé à chaque image dans l'application.
+Lecteur : icônes dessinées en formes, comme les boutons des affiches. Boutons : style 1 (verre teinté) gardé, avec un éclaircissement pour les accents clairs et peu saturés (validé) : opacité de 42 à 88 %, texte sombre.
+
+## D32 - Carrés noirs : redessiner après chaque changement (27/12/2026)
+Enregistrement de l'utilisateur, fenêtre « Paramètres du thème » ouverte : l'image cassée reste 2,1 s puis 0,6 s sans aucun pixel changé, et le premier défilement la répare. Donc une image inachevée est montrée, puis plus rien ne redessine la page. Même défaut décrit ailleurs pour Qt WebEngine (problem-xyz/aion2-map-overlay, PR 77 : image affichée avant la fin du dessin par Chromium).
+Contournement, Jellyfin Desktop seulement (`heal`, blackfrost.js) : un calque plein écran presque transparent, déplacé d'un pixel 5 fois dans les 0,85 s qui suivent chaque changement, puis masqué. Il oblige à redessiner toute la fenêtre quand tout est déjà prêt. Un carré peut encore apparaître un instant, mais ne reste plus. Non vérifiable ici (pas de carte NVIDIA) : à confirmer par l'utilisateur.
+La fenêtre de réglages posait un calque invisible sur toute la page : plus de survol, donc plus rien pour redessiner. Retiré ; un clic à côté ferme la fenêtre.

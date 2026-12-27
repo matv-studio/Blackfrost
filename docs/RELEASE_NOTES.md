@@ -1,3 +1,16 @@
+## Theme 1.1.0
+
+Theme only: installed from Blackfrost › Updates or at night, no new plugin version.
+
+- Poster under the pointer: the dark shade is shorter and lighter, the progress bar stays bright above it, and the other posters of the row no longer fade.
+- Rows: hold the button and drag to move through them. A card answers to the pointer on its picture and its words only, not on the space around.
+- The selection box of a card grows with the picture, and the backlight no longer gets cut above it.
+- Player: every icon is on the middle of its disc (they sat 1.4 px too high), and the time under the pointer is white on a lighter glass.
+- Jellyfin Desktop, black squares: a workaround. The window is drawn again right after each change, so that an unfinished picture is replaced. The theme settings window no longer lays an invisible layer over the page.
+- The row arrows glide to the next title (Jellyfin Desktop jumped), and so does a click beside a scroll bar.
+- Buttons with a white or pale accent are lighter, with dark text, instead of grey.
+- With a white or grey accent, the accent scope is no longer offered: it only means something with a colour.
+
 ## Theme 1.0.9
 
 Theme only: installed from Blackfrost › Updates or at night, no new plugin version.

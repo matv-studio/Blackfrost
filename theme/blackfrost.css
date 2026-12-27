@@ -33,6 +33,7 @@
   --bf-btn-ring: inset 0 0 0 1px rgb(var(--bf-accent-rgb, 245 245 244) / .55);
   --bf-btn-ink: #ffffff;
   --bf-focus: var(--bf-paper);   /* ring of the remote's focus */
+  --bf-chip: rgba(75,75,77,.6); --bf-chip-h: rgba(104,104,107,.72);   /* round buttons on a picture: readable on a white one too, now that the shade is light */
   --bf-pill: 999px;
   --bf-font: "SF Pro Text","Segoe UI Variable Text","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
   --bf-display: "SF Pro Display","Segoe UI Variable Display","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -1426,7 +1427,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
     transition: opacity 300ms ease;
     background:
       linear-gradient(180deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 26%),
-      linear-gradient(0deg, rgba(10,10,11,.82) 0%, rgba(10,10,11,.55) 22%, rgba(10,10,11,.18) 52%, rgba(10,10,11,0) 78%);
+      var(--bf-shade);
   }
   .layout-desktop .bf-fv-card:hover .bf-fv-ov { opacity: 1; }
   .layout-desktop .bf-fv-ov button {
@@ -1447,11 +1448,11 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   .layout-desktop .bf-fv-br { position: absolute; right: calc(10 * var(--bf-k) + 1px); bottom: calc(10 * var(--bf-k) + 1px); display: flex; }
   .layout-desktop .bf-fv-br button {
     width: calc(34 * var(--bf-k)); height: calc(34 * var(--bf-k)); margin-left: calc(6 * var(--bf-k));
-    background: rgba(255,255,255,.14); color: var(--bf-paper);
+    background: var(--bf-chip); color: var(--bf-paper);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.22);
   }
   .layout-desktop .bf-fv-br button .bf-ic { width: calc(18 * var(--bf-k)); height: calc(18 * var(--bf-k)); }
-  .layout-desktop .bf-fv-br button:hover { background: rgba(255,255,255,.24); }
+  .layout-desktop .bf-fv-br button:hover { background: var(--bf-chip-h); }
   .layout-desktop .bf-fv-br button:active, .layout-desktop .bf-fv-play:active { transform: scale(.88); }
   .layout-desktop .bf-fv-br button[data-a="seen"].on { color: var(--bf-done); }
   .layout-desktop .bf-fv-br button[data-a="fav"].on { color: var(--bf-love); }
@@ -1524,8 +1525,8 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
      Jellyfin); the desktop app cuts whatever leaves that layer, so the room for the lifted,
      scaled card (and its shadow) is made inside the row itself, and given back with margins */
   .layout-desktop .emby-scroller > .scrollSlider {
-    padding: calc(34 * var(--bf-k)) calc(12 * var(--bf-k)) calc(22 * var(--bf-k)) !important;
-    margin: calc(-34 * var(--bf-k)) calc(-12 * var(--bf-k)) calc(-22 * var(--bf-k)) !important;
+    padding: calc(46 * var(--bf-k)) calc(12 * var(--bf-k)) calc(22 * var(--bf-k)) !important;
+    margin: calc(-46 * var(--bf-k)) calc(-12 * var(--bf-k)) calc(-22 * var(--bf-k)) !important;
   }
   .layout-desktop .sectionTitleContainer { position: relative; z-index: 2; }
   /* the row's ‹ › buttons sit in the title line: keep them above it, or the title catches the click */
@@ -1566,24 +1567,20 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   .layout-desktop .card-hoverable:hover .cardText-first { color: #fff; }
   .layout-desktop .card-hoverable:hover .cardText-secondary { color: var(--bf-paper-2); }
 }
-/* neighbours fade back while one card is hovered. :hover on the row (no :has(),
-   which the desktop app's Chromium 83 lacks). Cards have no outer margin
-   (spacing is inside .cardBox), so the pointer is always over a card.
-   Same depth as before (.55), much slower ease in, quicker return. */
-/* the row's hover room (its padding) is not hoverable: only a card under the pointer dims the others */
+/* the row's hover room (its padding) is not hoverable */
 .layout-desktop .emby-scroller > .scrollSlider { pointer-events: none; }
 .layout-desktop .emby-scroller > .scrollSlider > * { pointer-events: auto; }
-.layout-desktop .scrollSlider > .card { transition: opacity 300ms ease-out; }
-.layout-desktop .scrollSlider:hover > .card:not(:hover) {
-  opacity: .55;
-  transition: opacity 735ms cubic-bezier(.33,0,.2,1) 40ms;
-}
 
-/* hover overlay */
+/* hover overlay. The shade only carries the buttons: short and light, the picture stays in sight. It stops above the
+   progress bar of a card that has one (--bf-bar-h), which is thus as bright as at rest */
+.card, .bf-fv-card {
+  --bf-shade: linear-gradient(0deg, rgba(10,10,11,.58) 0%, rgba(10,10,11,.36) 12%, rgba(10,10,11,.15) 26%, rgba(10,10,11,.04) 38%, rgba(10,10,11,0) 48%) 0 0 / 100% calc(100% - var(--bf-bar-h, 0px)) no-repeat;
+}
+.card:has(.itemProgressBar, .itemLinearProgress) { --bf-bar-h: calc(4 * var(--bf-k) + 1px); }
 .cardOverlayContainer {                                        /* [dom] */
   background:
     linear-gradient(180deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 26%),
-    linear-gradient(0deg, rgba(10,10,11,.82) 0%, rgba(10,10,11,.55) 22%, rgba(10,10,11,.18) 52%, rgba(10,10,11,0) 78%) !important;
+    var(--bf-shade) !important;
   transition: opacity 300ms ease !important;
 }
 /* Continue Watching / Next Up: a dark corner under the selection box (top left) instead of the light sheen,
@@ -1591,12 +1588,12 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
 .layout-desktop [data-bf-sec="resume"] .cardOverlayContainer,
 .layout-desktop [data-bf-sec="nextup"] .cardOverlayContainer {
   background:
-    radial-gradient(circle at 0 0, rgba(10,10,11,.6) 0, rgba(10,10,11,.3) calc(40 * var(--bf-k)), rgba(10,10,11,0) calc(80 * var(--bf-k))),
-    linear-gradient(0deg, rgba(10,10,11,.82) 0%, rgba(10,10,11,.55) 22%, rgba(10,10,11,.18) 52%, rgba(10,10,11,0) 78%) !important;
+    radial-gradient(circle at 0 0, rgba(10,10,11,.4) 0, rgba(10,10,11,.18) calc(34 * var(--bf-k)), rgba(10,10,11,0) calc(62 * var(--bf-k))),
+    var(--bf-shade) !important;
 }
 .cardOverlayButton {                                           /* [dom] */
   border-radius: 50% !important;
-  background: rgba(255,255,255,.14) !important;
+  background: var(--bf-chip) !important;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.22);
   color: var(--bf-paper) !important;
   transition: transform var(--bf-t-fast) var(--bf-ease);
@@ -1630,7 +1627,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   transform-origin: 50% 50%;
   transition: transform var(--bf-t-fast) var(--bf-ease), background-color var(--bf-t-fast);
 }
-.cardOverlayButton-br .cardOverlayButton:hover { -webkit-transform: scale(1.18); transform: scale(1.18); background: rgba(255,255,255,.22) !important; }
+.cardOverlayButton-br .cardOverlayButton:hover { -webkit-transform: scale(1.18); transform: scale(1.18); background: var(--bf-chip-h) !important; }
 .cardOverlayButton-br .cardOverlayButton:active { -webkit-transform: scale(.92); transform: scale(.92); }
 /* the glyph fills its own box, centred in the button (Jellyfin sizes the box 1.5 em of the glyph) */
 .cardOverlayButton-br .cardOverlayButtonIcon,
@@ -3568,8 +3565,8 @@ html.bf-lite.layout-mobile .bf-ovf { -webkit-mask-image: none; mask-image: none;
 /* the selection box, styled like the card buttons (✓ ♥ ⋮): 25 px (×k), see-through fill, 1 px outline, rounded
    corners; ticked: light fill, dark tick. Jellyfin's own box (multiSelectCheckboxOutline, shown while
    selecting) and the hover box (blackfrost.js, .bf-sel: the very same markup, input.emby-checkbox + span +
-   span.checkboxOutline.multiSelectCheckboxOutline) share these rules, and both sit in .cardBox, outside the
-   hover zoom of the picture: ticked or not, the box stays at the same place, 10 px (×k) from the corner */
+   span.checkboxOutline.multiSelectCheckboxOutline) share these rules. The hover box is in the picture's frame and grows with it, as the
+   other buttons; Jellyfin's own is in .cardBox, so while selecting the pictures do not zoom and both match */
 .emby-checkbox + span + .checkboxOutline.multiSelectCheckboxOutline {
   top: calc(10 * var(--bf-k)) !important; left: calc(10 * var(--bf-k)) !important;
   /* 23 px (×k): a square reads larger than a circle of the same width; 23 k matches the 25 k round buttons
@@ -3584,23 +3581,23 @@ html.bf-lite.layout-mobile .bf-ovf { -webkit-mask-image: none; mask-image: none;
 .emby-checkbox + span + .checkboxOutline.multiSelectCheckboxOutline > .checkboxIcon { font-size: calc(15 * var(--bf-k)); }
 .emby-checkbox:checked + span + .checkboxOutline.multiSelectCheckboxOutline { background: var(--bf-accent) !important; box-shadow: none !important; }
 .itemSelectionPanel .checkboxOutline.multiSelectCheckboxOutline:hover,
-.cardBox > .bf-sel:hover > .checkboxOutline { -webkit-transform: scale(1.18); transform: scale(1.18); }
+.cardScalable > .bf-sel:hover > .checkboxOutline { -webkit-transform: scale(1.18); transform: scale(1.18); }
 .itemSelectionPanel .emby-checkbox:not(:checked) + span + .checkboxOutline.multiSelectCheckboxOutline:hover,
-.cardBox > .bf-sel:hover > .checkboxOutline { background: rgba(255,255,255,.22) !important; }
+.cardScalable > .bf-sel:hover > .checkboxOutline { background: rgba(255,255,255,.22) !important; }
 /* the hover box: only on the Continue Watching and Next Up rows of the home page; hidden while selecting */
-.cardBox > .bf-sel { display: none; position: absolute; left: 0; top: 0; z-index: 3; width: calc(10 * var(--bf-k) + 2.2em); height: calc(10 * var(--bf-k) + 2.2em); margin: 0; padding: 0; cursor: pointer; }
-.cardBox > .bf-sel > .emby-checkbox { display: none; }
+.cardScalable > .bf-sel { display: none; position: absolute; left: 0; top: 0; z-index: 3; width: calc(10 * var(--bf-k) + 2.2em); height: calc(10 * var(--bf-k) + 2.2em); margin: 0; padding: 0; cursor: pointer; }
+.cardScalable > .bf-sel > .emby-checkbox { display: none; }
 /* the card box is the frame of both boxes: Jellyfin makes it relative while selecting (.withMultiSelect),
    the same here at all times, or the hover box would sit above it by the card's top padding */
 .layout-desktop [data-bf-sec="resume"] .cardBox,
 .layout-desktop [data-bf-sec="nextup"] .cardBox { position: relative; }
-.layout-desktop [data-bf-sec="resume"] .cardBox > .bf-sel,
-.layout-desktop [data-bf-sec="nextup"] .cardBox > .bf-sel { display: block; opacity: 0; transition: opacity 135ms ease; }
-.layout-desktop [data-bf-sec="resume"] .card:hover .cardBox > .bf-sel,
-.layout-desktop [data-bf-sec="nextup"] .card:hover .cardBox > .bf-sel,
-.layout-desktop [data-bf-sec="resume"] .card:focus-within .cardBox > .bf-sel,
-.layout-desktop [data-bf-sec="nextup"] .card:focus-within .cardBox > .bf-sel { opacity: 1; }
-.bf-selecting .cardBox > .bf-sel { display: none !important; }
+.layout-desktop [data-bf-sec="resume"] .cardScalable > .bf-sel,
+.layout-desktop [data-bf-sec="nextup"] .cardScalable > .bf-sel { display: block; opacity: 0; transition: opacity 135ms ease; }
+.layout-desktop [data-bf-sec="resume"] .card:hover .cardScalable > .bf-sel,
+.layout-desktop [data-bf-sec="nextup"] .card:hover .cardScalable > .bf-sel,
+.layout-desktop [data-bf-sec="resume"] .card:focus-within .cardScalable > .bf-sel,
+.layout-desktop [data-bf-sec="nextup"] .card:focus-within .cardScalable > .bf-sel { opacity: 1; }
+.bf-selecting .cardScalable > .bf-sel { display: none !important; }
 /* cast portraits: the menu as ⋯ */
 #castContent .cardOverlayButton-br .cardOverlayButtonIcon, #guestCastContent .cardOverlayButton-br .cardOverlayButtonIcon,
 #castContent .cardOverlayButton-br .MuiSvgIcon-root, #guestCastContent .cardOverlayButton-br .MuiSvgIcon-root { -webkit-transform: rotate(90deg); transform: rotate(90deg); }
@@ -3694,7 +3691,7 @@ html.bf-lite.layout-mobile .bf-ovf { -webkit-mask-image: none; mask-image: none;
 .card .cardPadder { contain: none; }   /* its mark is placed in the picture's frame, above the hover veil */
 /* the hand-over */
 .card:hover .cardScalable::before, .card:hover .cardPadder::after, .bf-fv-card:hover .bf-fv-img::before, .bf-fv-card:hover .bf-fv-img::after {
-  background-color: rgba(255,255,255,.14) !important; opacity: 0;
+  background-color: var(--bf-chip) !important; opacity: 0;
   transition: transform var(--bf-mk-t) var(--bf-ease), background-color var(--bf-mk-t) ease, opacity 0s linear var(--bf-mk-t) !important;
 }
 .card .cardOverlayButton-br button:has(.playstatebutton-icon-played, .ratingbutton-icon-withrating, .MuiSvgIcon-colorError), .bf-fv-card .bf-fv-br button.on { opacity: 0; }
@@ -3825,19 +3822,18 @@ html.bf-playcorner .cardOverlayContainer > .cardOverlayFab-primary:hover { trans
   html.bf-playcorner.layout-desktop .bf-fv-play .bf-ic { width: calc(24 * var(--bf-k)); height: calc(24 * var(--bf-k)); margin-left: calc(2 * var(--bf-k)); }
 }
 
-/* html.bf-flat, continued: the squares also came on a card under the pointer (scaled on its own layer, its
-   neighbours fading, the billboard cross-fading). Here nothing is scaled, faded or put on a layer of its own:
+/* html.bf-flat, continued: the squares also came on a card under the pointer (scaled on its own layer, the
+   billboard cross-fading). Here nothing is scaled, faded or put on a layer of its own:
    the card under the pointer gets a backlight, its buttons come at once */
-html.bf-flat .scrollSlider > .card, html.bf-flat .scrollSlider:hover > .card:not(:hover) { opacity: 1 !important; transition: none !important; }
 html.bf-flat .card .cardScalable, html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-img, html.bf-flat .bf-fv-card:hover .bf-fv-img {
   transform: none !important; transition: none !important; will-change: auto !important;
 }
 /* a line and a still backlight in the accent colour: drawn once with the card, nothing moves, nothing fades */
 html.bf-flat .card-hoverable:hover .cardScalable, html.bf-flat .bf-fv-card:hover .bf-fv-img {
-  box-shadow: 0 0 calc(8 * var(--bf-k)) 0 rgb(var(--bf-accent-rgb, 245 245 244) / .25), 0 0 calc(34 * var(--bf-k)) calc(4 * var(--bf-k)) rgb(var(--bf-accent-rgb, 245 245 244) / .14) !important;
+  box-shadow: 0 0 calc(8 * var(--bf-k)) 0 rgb(var(--bf-accent-rgb, 245 245 244) / .25), 0 calc(12 * var(--bf-k)) calc(30 * var(--bf-k)) calc(2 * var(--bf-k)) rgb(var(--bf-accent-rgb, 245 245 244) / .14) !important;
 }
 /* room for it above the cards: the row cuts what leaves its box. The titles stay above that room, clickable */
-html.layout-desktop:not(.bf-tv) .emby-scroller { padding-top: calc(32 * var(--bf-k)) !important; margin-top: calc(-32 * var(--bf-k)) !important; }
+html.layout-desktop:not(.bf-tv) .emby-scroller { padding-top: calc(44 * var(--bf-k)) !important; margin-top: calc(-44 * var(--bf-k)) !important; }
 html.layout-desktop .sectionTitleContainer, html.layout-desktop .sectionTitle { position: relative; z-index: 1; }
 html.bf-flat .card .cardScalable > *, html.bf-flat .bf-fv-img > * { clip-path: none !important; transition: none !important; -webkit-filter: none !important; filter: none !important; will-change: auto !important; }
 html.bf-flat .card .cardScalable::before, html.bf-flat .card .cardScalable::after, html.bf-flat .card .cardPadder::after, html.bf-flat .bf-fv-img::before, html.bf-flat .bf-fv-img::after { transition: none !important; }
@@ -3857,7 +3853,7 @@ html.bf-flat .bf-hero.ready .bf-hero-in { opacity: 1 !important; }
 html.bf-flat .bf-logo:hover, html.bf-flat .bf-back:hover, html.bf-flat .bf-slot:hover .bf-rb .bf-ic, html.bf-flat .bf-pri:hover, html.bf-flat .bf-chip:hover,
 html.bf-flat header.MuiAppBar-root button[aria-controls="app-user-menu"]:hover, html.bf-flat .bf-chip-recent a:hover, html.bf-flat .sectionTitleTextButton:hover .material-icons,
 html.bf-flat .bf-fv-play:hover, html.bf-flat .cardOverlayButton-br .cardOverlayButton:hover, html.bf-flat .cardOverlayContainer > .cardOverlayFab-primary:hover,
-html.bf-flat #itemDetailPage .btnPlay:hover, html.bf-flat .cardBox > .bf-sel:hover > .checkboxOutline { transform: none !important; }
+html.bf-flat #itemDetailPage .btnPlay:hover, html.bf-flat .cardScalable > .bf-sel:hover > .checkboxOutline { transform: none !important; }
 
 /* =====================================================================
    27/12 — CARD UNDER THE POINTER: backlight in the accent colour in every mode, and a 1 px line that fades towards the
@@ -3865,7 +3861,7 @@ html.bf-flat #itemDetailPage .btnPlay:hover, html.bf-flat .cardBox > .bf-sel:hov
    cannot fade. Not on TV, whose focus ring must stay whole
    ===================================================================== */
 .layout-desktop:not(.bf-tv) .card-hoverable:hover .cardScalable, .layout-desktop:not(.bf-tv) .bf-fv-card:hover .bf-fv-img {
-  box-shadow: 0 0 calc(8 * var(--bf-k)) 0 rgb(var(--bf-accent-rgb, 245 245 244) / .25), 0 0 calc(34 * var(--bf-k)) calc(4 * var(--bf-k)) rgb(var(--bf-accent-rgb, 245 245 244) / .14), 0 calc(26 * var(--bf-k)) calc(46 * var(--bf-k)) calc(-16 * var(--bf-k)) rgba(0,0,0,.92);
+  box-shadow: 0 0 calc(8 * var(--bf-k)) 0 rgb(var(--bf-accent-rgb, 245 245 244) / .25), 0 calc(12 * var(--bf-k)) calc(30 * var(--bf-k)) calc(2 * var(--bf-k)) rgb(var(--bf-accent-rgb, 245 245 244) / .14), 0 calc(26 * var(--bf-k)) calc(46 * var(--bf-k)) calc(-16 * var(--bf-k)) rgba(0,0,0,.92);
 }
 .layout-desktop:not(.bf-tv) .card-hoverable .cardPadder::before, .layout-desktop:not(.bf-tv) .bf-fv-ov::before {
   content: ""; position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; left: 0; box-sizing: border-box; pointer-events: none;
@@ -3893,7 +3889,7 @@ html.bf-wide { --bf-focus: var(--bf-accent-fg); --bf-soft: linear-gradient(rgb(v
 .bf-wide.layout-desktop ::-webkit-scrollbar-thumb:horizontal, .bf-wide.layout-desktop ::-webkit-scrollbar-thumb:vertical { background-color: rgb(var(--bf-accent-rgb, 245 245 244) / .6); }
 .bf-wide #app-user-menu .MuiListItemIcon-root, .bf-wide #app-user-menu .bf-ic, .bf-wide .actionSheetItemIcon, .bf-wide .bf-pn-i .bf-ic, .bf-wide .MuiMenu-paper .MuiListItemIcon-root { color: var(--bf-accent-fg) !important; }
 .bf-wide .MuiMenu-paper .MuiMenuItem-root:hover, .bf-wide .actionSheetMenuItem:hover, .bf-wide .bf-pn-i:hover { background: rgb(var(--bf-accent-rgb, 245 245 244) / .22) !important; }
-.bf-wide.layout-desktop:not(.bf-tv) .card-hoverable:hover .cardScalable, .bf-wide.layout-desktop:not(.bf-tv) .bf-fv-card:hover .bf-fv-img { box-shadow: 0 0 calc(34 * var(--bf-k)) calc(2 * var(--bf-k)) rgb(var(--bf-accent-rgb, 245 245 244) / .32), 0 calc(28 * var(--bf-k)) calc(48 * var(--bf-k)) calc(-14 * var(--bf-k)) rgba(0,0,0,.92); }
+.bf-wide.layout-desktop:not(.bf-tv) .card-hoverable:hover .cardScalable, .bf-wide.layout-desktop:not(.bf-tv) .bf-fv-card:hover .bf-fv-img { box-shadow: 0 calc(12 * var(--bf-k)) calc(30 * var(--bf-k)) calc(2 * var(--bf-k)) rgb(var(--bf-accent-rgb, 245 245 244) / .32), 0 calc(28 * var(--bf-k)) calc(48 * var(--bf-k)) calc(-14 * var(--bf-k)) rgba(0,0,0,.92); }
 .bf-wide.layout-desktop .card:hover .cardText-first a, .bf-wide.layout-desktop .bf-fv-card:hover b, .bf-wide .itemMiscInfo a:hover, .bf-wide .itemDetailsGroup a:hover { color: var(--bf-accent-fg) !important; }
 .bf-wide ::selection { background: rgb(var(--bf-accent-rgb, 245 245 244) / .55); color: #fff; }
 
@@ -3901,9 +3897,9 @@ html.bf-wide { --bf-focus: var(--bf-accent-fg); --bf-soft: linear-gradient(rgb(v
    26/12 — THEME SETTINGS (profile menu): .bf-ts. No veil: the page behind shows each choice at once
    ===================================================================== */
 .bf-ts-i .bf-ic { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
-.bf-ts-v { position: fixed; inset: 0; z-index: 1399; }
+.bf-ts-v { display: none; }   /* phone only, below: on a computer the page stays live under the window */
 .bf-ts { --q: clamp(1px, var(--bf-k), 1.35px); position: fixed; z-index: 1400; right: calc(40 * var(--q)); top: calc(78 * var(--q)); width: calc(440 * var(--q)); max-width: calc(100vw - 24px); max-height: calc(100vh - 78 * var(--q) - 20px);
-  box-sizing: border-box; display: flex; flex-direction: column; border-radius: calc(20 * var(--q)); background: #121214; color: var(--bf-paper); box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 calc(40 * var(--q)) calc(90 * var(--q)) rgba(0,0,0,.7);
+  box-sizing: border-box; display: flex; flex-direction: column; border-radius: calc(20 * var(--q)); background: #121214; color: var(--bf-paper); box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 calc(10 * var(--q)) calc(28 * var(--q)) rgba(0,0,0,.55);
   font: 500 calc(14 * var(--q))/1.4 var(--bf-font); animation: bf-ts-in 160ms var(--bf-ease); }
 @keyframes bf-ts-in { from { opacity: 0; transform: translateY(-8px); } }
 html.bf-flat .bf-ts, html.bf-flat .bf-news { animation: none; }
@@ -3940,6 +3936,7 @@ html.bf-flat .bf-ts, html.bf-flat .bf-news { animation: none; }
 .bf-ts-wh > i { position: absolute; width: calc(20 * var(--q)); height: calc(20 * var(--q)); margin: calc(-10 * var(--q)) 0 0 calc(-10 * var(--q)); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000; pointer-events: none; }
 .bf-ts-r { display: flex; align-items: center; justify-content: space-between; gap: calc(16 * var(--q)); }
 .bf-ts-r > input[type="range"] { flex: 1; min-width: 0; }
+.bf-ts-r[hidden] { display: none; }
 .bf-ts-r.no { opacity: .4; pointer-events: none; }
 .bf-ts-r > output { width: calc(42 * var(--q)); text-align: right; color: var(--bf-paper-2); font-variant-numeric: tabular-nums; }
 .bf-ts input[type="range"] { -webkit-appearance: none; appearance: none; height: calc(24 * var(--q)); margin: 0; background: none; cursor: pointer; }
@@ -3960,7 +3957,7 @@ html.bf-flat .bf-ts, html.bf-flat .bf-news { animation: none; }
 .bf-tv .bf-ts :focus { outline: calc(3 * var(--bf-k)) solid var(--bf-focus) !important; outline-offset: 2px; }
 .bf-tv .bf-ts { --q: calc(1.4 * var(--bf-k)); }
 /* phone: a sheet from the bottom, over the bar */
-.layout-mobile .bf-ts-v { background: rgba(0,0,0,.35); }
+.layout-mobile .bf-ts-v { display: block; position: fixed; inset: 0; z-index: 1399; background: rgba(0,0,0,.35); }
 .layout-mobile .bf-ts { --q: 1px; left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: 78vh; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
 
 /* the note under the profile picture, once */
@@ -3973,3 +3970,64 @@ html.bf-flat .bf-ts, html.bf-flat .bf-news { animation: none; }
 .bf-news p { margin: calc(2 * var(--q)) 0 0; color: var(--bf-paper-2); }
 .bf-news-x { flex: none; width: calc(32 * var(--q)); height: calc(32 * var(--q)); }
 .bf-news-x .bf-ic { width: calc(16 * var(--q)); height: calc(16 * var(--q)); }
+
+/* =====================================================================
+   27/12 — PLAYER BUTTONS: glyphs drawn as shapes, on the middle of their disc. The icon font sits up to 1 px off
+   (its own metrics, rounded to the pixel by the engine), which showed on the pause button and under the pointer.
+   Even sizes, so the space around them is the same on both sides
+   ===================================================================== */
+.videoOsdBottom .buttons { --ob: calc(42 * max(var(--bf-k), .95px)); --oi: calc(25 * max(var(--bf-k), .95px)); }
+@supports (width: round(1px, 2px)) { .videoOsdBottom .buttons { --ob: round(calc(42 * max(var(--bf-k), .95px)), 2px); --oi: round(calc(25 * max(var(--bf-k), .95px)), 2px); } }
+.videoOsdBottom .buttons button.paper-icon-button-light:not(.hide) { display: inline-flex; align-items: center; justify-content: center; width: var(--ob); height: var(--ob); min-width: 0; padding: 0 !important; flex: none; }
+.videoOsdBottom .buttons button.paper-icon-button-light > .material-icons { display: flex; align-items: center; justify-content: center; width: var(--oi) !important; height: var(--oi) !important; font-size: var(--oi) !important; line-height: 1; margin: 0; }
+.videoOsdBottom .buttons .material-icons.pause { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 19h4V5H6zm8-14v14h4V5z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.play_arrow { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0.4 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.skip_previous { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6h2v12H6zm3.5 6 8.5 6V6z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.skip_next { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 18l8.5-6L6 6zM16 6v12h2V6z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.fast_rewind { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-0.75 0 24 24'%3E%3Cpath d='M11 18V6l-8.5 6zm.5-6 8.5 6V6z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.fast_forward { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0.75 0 24 24'%3E%3Cpath d='M4 18l8.5-6L4 6zm9-12v12l8.5-6z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.undo { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0.2 -0.5 24 24'%3E%3Cpath d='M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.redo { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-0.2 -0.5 24 24'%3E%3Cpath d='M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.fiber_manual_record { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.closed_caption { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 4H5c-1.11 0-2 .9-2 2v12c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1zm7 0h-1.5v-.5h-2v3h2V13H18v1c0 .55-.45 1-1 1h-3c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.audiotrack { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0.5 0 24 24'%3E%3Cpath d='M12 3v9.28c-.47-.17-.97-.28-1.5-.28C8.01 12 6 14.01 6 16.5S8.01 21 10.5 21c2.31 0 4.2-1.75 4.45-4H15V6h4V3z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.volume_up { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.volume_off { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9zM12 4 9.91 6.09 12 8.18z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.settings { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.picture_in_picture_alt { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 11h-8v6h8zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.fullscreen { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 14H5v5h5v-2H7zm-2-4h2V7h3V5H5zm12 7h-3v2h5v-5h-2zM14 5v2h3v3h2V5z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.fullscreen_exit { --g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 16h3v3h2v-5H5zm3-8H5v2h5V5H8zm6 11h2v-3h3v-2h-5zm2-11V5h-2v5h5V8z'/%3E%3C/svg%3E"); }
+.videoOsdBottom .buttons .material-icons.favorite { --g: var(--bf-g-heart-o); }
+.videoOsdBottom .buttons .material-icons.favorite.ratingbutton-icon-withrating { --g: var(--bf-g-heart); }
+.videoOsdBottom .buttons .material-icons.pause::before, .videoOsdBottom .buttons .material-icons.play_arrow::before, .videoOsdBottom .buttons .material-icons.skip_previous::before, .videoOsdBottom .buttons .material-icons.skip_next::before, .videoOsdBottom .buttons .material-icons.fast_rewind::before, .videoOsdBottom .buttons .material-icons.fast_forward::before, .videoOsdBottom .buttons .material-icons.undo::before, .videoOsdBottom .buttons .material-icons.redo::before, .videoOsdBottom .buttons .material-icons.fiber_manual_record::before, .videoOsdBottom .buttons .material-icons.closed_caption::before, .videoOsdBottom .buttons .material-icons.audiotrack::before, .videoOsdBottom .buttons .material-icons.volume_up::before, .videoOsdBottom .buttons .material-icons.volume_off::before, .videoOsdBottom .buttons .material-icons.settings::before, .videoOsdBottom .buttons .material-icons.picture_in_picture_alt::before, .videoOsdBottom .buttons .material-icons.fullscreen::before, .videoOsdBottom .buttons .material-icons.fullscreen_exit::before, .videoOsdBottom .buttons .material-icons.favorite::before {
+  content: "" !important; display: block; width: 100%; height: 100%; background: currentColor; -webkit-mask: var(--g) 50% 50% / 100% 100% no-repeat; mask: var(--g) 50% 50% / 100% 100% no-repeat;
+}
+/* the time under the pointer: white on a lighter glass */
+.sliderBubble { background: linear-gradient(rgb(var(--bf-accent-rgb, 245 245 244) / .55), rgb(var(--bf-accent-rgb, 245 245 244) / .55)) rgba(40,40,43,.92) !important; box-shadow: var(--bf-btn-ring), 0 calc(8 * var(--bf-k)) calc(24 * var(--bf-k)) rgba(0,0,0,.5) !important; }
+.sliderBubble .sliderBubbleText, .sliderBubble .chapterThumbText { color: #fff !important; }
+html.bf-pale .sliderBubble { background: var(--bf-btn) !important; }
+html.bf-pale .sliderBubble .sliderBubbleText, html.bf-pale .sliderBubble .chapterThumbText { color: var(--bf-btn-ink) !important; }
+
+/* =====================================================================
+   27/12 — ROWS: only the picture and the words of a card answer to the pointer, not the space around them; hold the
+   button and drag to move a row (blackfrost.js, html.bf-drag)
+   ===================================================================== */
+.layout-desktop:not(.bf-tv) .card.card-hoverable { pointer-events: none !important; }
+.layout-desktop:not(.bf-tv) .card.card-hoverable :is(.cardScalable, .cardText, .itemSelectionPanel) { pointer-events: auto; }
+.layout-desktop:not(.bf-tv) .card.card-hoverable .cardText { width: -moz-fit-content; width: fit-content; max-width: 100%; box-sizing: border-box; margin-left: auto; margin-right: auto; }
+.layout-desktop:not(.bf-tv) .card.card-hoverable .cardText:not(.cardTextCentered) { margin-left: 0; }
+.layout-desktop:not(.bf-tv) .bf-fv-card { pointer-events: none; }
+.layout-desktop:not(.bf-tv) .bf-fv-card :is(.bf-fv-img, .bf-fv-t) { pointer-events: auto; }
+.layout-desktop:not(.bf-tv) .bf-fv-t { width: -moz-fit-content; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; }
+.bf-selecting .card-hoverable:hover .cardScalable { transform: none !important; }
+html.bf-drag, html.bf-drag * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
+html.bf-drag .emby-scroller .card { pointer-events: none !important; }
+html.bf-drag .emby-scroller .card * { pointer-events: none !important; }
+.layout-desktop:not(.bf-tv) .emby-scroller img, .layout-desktop:not(.bf-tv) .emby-scroller a { -webkit-user-drag: none; }
+
+/* the player's own Back button: an even size, its arrow on the middle at every zoom */
+@supports (width: round(1px, 2px)) { .skinHeader.osdHeader > .MuiToolbar-root > button:first-child { width: round(calc(42 * var(--bf-k)), 2px) !important; height: round(calc(42 * var(--bf-k)), 2px) !important; padding: 0 !important; } .skinHeader.osdHeader > .MuiToolbar-root > button:first-child svg { width: round(calc(24 * var(--bf-k)), 2px); height: round(calc(24 * var(--bf-k)), 2px); } }
+
+/* Jellyfin Desktop: the layer that makes the whole window be drawn once more (blackfrost.js, heal). One level of
+   transparency out of 255: not visible. Only there for the second that follows a change */
+.bf-heal { position: fixed; top: 0; right: -1px; bottom: 0; left: 0; z-index: 2147483000; pointer-events: none; background: rgba(10,10,11,.004); will-change: transform; transition: none !important; animation: none !important; }
