@@ -630,7 +630,8 @@
   // serverId…), which is no move
   function pageKey(h) {
     var m = /[?&](id|topParentId|parentId|bf)=([^&]+)/.exec(h);
-    return h.split('?')[0] + '|' + (m ? m[2] : '');
+    var t = /[?&]bf=.*[?&]t=([^&]+)/.exec(h);   // a title of "Request content"
+    return h.split('?')[0] + '|' + (m ? m[2] : '') + (t ? '|' + t[1] : '');
   }
   var HIST = [pageKey(location.hash)];
   function noteRoute() {
@@ -1307,7 +1308,7 @@
       S.fadeV = v;
       if (hero) hero.classList.toggle('bf-gone', v === '1.000');   // picture covered: stop its drift
       // only the three layers that use it (setting it on <html> restyled the whole page every frame)
-      [hero, D.querySelector('header.MuiAppBar-root'), D.querySelector('.backgroundContainer')].forEach(function (e) {
+      [hero, D.querySelector('header.MuiAppBar-root'), D.querySelector('.backgroundContainer'), D.querySelector('.bf-rq-bd')].forEach(function (e) {
         if (e) e.style.setProperty('--bf-fade', v);
       });
     });
@@ -1963,6 +1964,7 @@
       live = false; p.touch = -1; pnavPaint();
       if (go && i >= 0) {
         var h = p.items[i].href;
+        if (p.items[i].k === 'req' && window.__bfRqHome) window.__bfRqHome();
         if (location.hash === h) window.scrollTo({ top: 0, behavior: 'smooth' });   // the page you are on: back to its top
         else location.hash = h;
       }
@@ -2525,7 +2527,8 @@
     if (!NW.show) return;
     var bt = D.querySelector('header.MuiAppBar-root button[aria-controls="app-user-menu"]'), r = route(), q = bt && bt.getBoundingClientRect();
     var ok = q && q.width && r.chrome && !r.dash && !/^#\/configurationpage/.test(r.hash) && !H.classList.contains('bf-homewait') && !D.querySelector('.dialogContainer .dialog.opened');
-    if (!ok) { if (NW.el) NW.el.classList.add('off'); return; }
+    // again soon: the page can become ready without changing any more, and nothing would then show the note
+    if (!ok) { if (NW.el) NW.el.classList.add('off'); clearTimeout(NW.t); if (r.chrome && !r.dash) NW.t = setTimeout(news, 700); return; }
     if (!NW.el) {
       NW.el = el('div', 'bf-news', '<div><b>' + T('nwTitle') + '</b><p>' + T('nwText') + '</p></div><button type="button" class="bf-news-x" title="' + T('close') + '" aria-label="' + T('close') + '">' + ic('close') + '</button>');
       NW.el.setAttribute('role', 'status');

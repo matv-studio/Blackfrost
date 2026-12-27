@@ -1,3 +1,19 @@
+## Blackfrost 1.2.0, theme 1.3.0
+
+New plugin version: update Blackfrost in Dashboard › Plugins, then restart Jellyfin. The theme needs it.
+
+**Request content**
+
+- Every title has its page, laid out like a title of the library: backdrop, summary, facts, seasons, cast, trailer, and the request itself. Click the poster or the name. What is already on the server opens Jellyfin's own page.
+- A year between brackets shows that year only: `Dune (2021)`.
+- Posters or thumbnails, remembered per account; posters are now exactly as wide as in Movies and Shows.
+- The list can be filtered by type, and goes over several pages past the number of titles per page set in Settings › Display.
+- The pointer on a profile picture shows the person's name at once.
+- Administrators can give a request to another account: right click (long press on a phone) on the profile picture.
+- Titles, posters and summaries follow the language chosen for the device on the plugin page, and "Translate titles too". Where TMDB has nothing in that language, the English text is used instead of an unreadable original title or an empty summary.
+- Leaving the page brings it back to the list next time.
+- Smaller buttons and profile pictures on the posters; TV: one stop per poster, the buttons are on the title's page.
+
 ## Blackfrost 1.1.0, theme 1.2.0
 
 New plugin version: update Blackfrost in Dashboard › Plugins, then restart Jellyfin. The theme comes with it. (Theme 1.2.0 also installs on plugin 1.0, without the page below.)

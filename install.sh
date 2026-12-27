@@ -3,7 +3,7 @@
 # Run on the server, from any folder:   sudo bash /path/to/Blackfrost/install.sh
 set -euo pipefail
 
-VERSION="1.1.0.0"
+VERSION="1.2.0.0"
 DLL="Jellyfin.Plugin.Blackfrost.dll"
 PLUGINS="/var/lib/jellyfin/plugins"
 

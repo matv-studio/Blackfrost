@@ -59,7 +59,7 @@ public sealed class RequestService
     {
         await SweepAsync(false, ct).ConfigureAwait(false);
         var list = _store.All();
-        await NameAsync(list.Where(t => !t.Texts.ContainsKey(lang)).ToArray(), lang, ct).ConfigureAwait(false);
+        await NameAsync(list.Where(t => !t.Texts.ContainsKey(lang) || t.Backdrop is null).ToArray(), lang, ct).ConfigureAwait(false);
         return _store.All().OrderByDescending(t => t.Asks.Count == 0 ? DateTime.MinValue : t.Asks.Max(a => a.At)).Select(t => View(t, me, admin, lang)).ToArray();
     }
 
@@ -81,7 +81,7 @@ public sealed class RequestService
         {
             var held = _index.Find(t.Kind, t.Id, null, null);
             var ask = asked.Find(a => a.Kind == t.Kind && a.Tmdb == t.Id);
-            var v = new FoundView(t.Kind, t.Id, t.Name, t.Year, t.Poster, "can", false, Visible(held, me));
+            var v = new FoundView(t.Kind, t.Id, t.Name, t.Year, t.Poster, "can", false, Visible(held, me), Backdrop: t.Backdrop);
             if (t.Kind == "movie")
             {
                 return v with { State = held.Count > 0 ? "have" : ask is not null ? "asked" : "can" };
@@ -98,15 +98,7 @@ public sealed class RequestService
             {
                 var full = await _tmdb.GetAsync(t.Kind, t.Id, lang, ct).ConfigureAwait(false);
                 var s = full is null ? [] : Seasons(full, held, ask, me);
-                var main = s.Where(x => x.Number > 0).ToArray();
-                var open = main.Where(x => x.State is "can" or "part" or "soon").ToArray();   // a season only announced counts: it can be asked for
-                return v with
-                {
-                    Next = open.Length == 1 && open[0].Have == 0 && main.Any(x => x.State == "have") ? open[0].Number : null,
-                    NextSoon = open.Length == 1 && open[0].State == "soon",
-                    State = open.Length > 0 ? "can" : main.Any(x => x.State == "asked") ? "asked" : main.Length > 0 ? "have" : "can",
-                    Partly = main.Any(x => x.Have > 0),
-                };
+                return Stand(v, s);
             }
             catch (TmdbException)
             {
@@ -118,6 +110,76 @@ public sealed class RequestService
             }
         })).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Everything a title's page shows.
+    /// </summary>
+    /// <param name="kind">"movie" or "series".</param>
+    /// <param name="id">TMDB id.</param>
+    /// <param name="me">The reader.</param>
+    /// <param name="admin">Whether the reader is an administrator.</param>
+    /// <param name="lang">Language of the title.</param>
+    /// <param name="text">Language of the summary and the rest.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The title, or null.</returns>
+    public async Task<TitleView?> TitleAsync(string kind, int id, Guid me, bool admin, string lang, string text, CancellationToken ct)
+    {
+        await SweepAsync(false, ct).ConfigureAwait(false);
+        var t = await _tmdb.GetAsync(kind, id, lang, ct).ConfigureAwait(false);
+        if (t is null || t.Id != id)
+        {
+            return null;
+        }
+
+        var more = t.More;
+        if (text != lang && await _tmdb.GetAsync(kind, id, text, ct).ConfigureAwait(false) is { } other)
+        {
+            more = other.More;
+        }
+
+        var held = _index.Find(kind, id, t.Imdb, t.Tvdb);
+        var ask = _store.All().Find(a => a.Kind == kind && a.Tmdb == id);
+        var seasons = kind == "series" ? Seasons(t, held, ask, me) : [];
+        var v = new FoundView(kind, id, t.Name, t.Year, t.Poster, held.Count > 0 ? "have" : ask is not null ? "asked" : "can", false, Visible(held, me), Backdrop: t.Backdrop);
+        return new TitleView(kind == "movie" ? v : Stand(v, seasons), t.Original, t.Imdb, more, seasons, ask is null ? null : View(ask, me, admin, lang));
+    }
+
+    /// <summary>
+    /// Gives somebody's request to another account; its date stays.
+    /// </summary>
+    /// <param name="kind">"movie" or "series".</param>
+    /// <param name="id">TMDB id.</param>
+    /// <param name="from">Whose request it is.</param>
+    /// <param name="to">Whose it becomes.</param>
+    /// <returns>False when there is no such request or account.</returns>
+    public bool Assign(string kind, int id, Guid from, Guid to)
+        => _users.GetUserById(to) is not null && _store.Change<bool>(list =>
+        {
+            var t = list.Find(a => a.Kind == kind && a.Tmdb == id);
+            var a = t?.Asks.Find(x => x.User == from);
+            if (t is null || a is null)
+            {
+                return (false, false);
+            }
+
+            if (from == to)
+            {
+                return (false, true);
+            }
+
+            if (t.Asks.Find(x => x.User == to) is { } b)   // that person already asked for other seasons: one request
+            {
+                b.Seasons = [.. b.Seasons.Union(a.Seasons).Order()];
+                b.At = a.At < b.At ? a.At : b.At;
+                t.Asks.Remove(a);
+            }
+            else
+            {
+                a.User = to;
+            }
+
+            return (true, true);
+        });
 
     /// <summary>
     /// The seasons of a series and where each stands.
@@ -213,6 +275,7 @@ public sealed class RequestService
             here.Tvdb = t.Tvdb;
             here.Original = t.Original;
             here.Year = t.Year;
+            here.Backdrop = t.Backdrop ?? string.Empty;
             here.Texts[lang] = new AskedText(t.Name, t.Poster);
             var mine = here.Asks.Find(a => a.User == me);
             if (mine is null)
@@ -310,6 +373,20 @@ public sealed class RequestService
         }
     }
 
+    // where a whole series stands, from its seasons
+    private static FoundView Stand(FoundView v, List<SeasonView> s)
+    {
+        var main = s.Where(x => x.Number > 0).ToArray();
+        var open = main.Where(x => x.State is "can" or "part" or "soon").ToArray();   // a season only announced counts: it can be asked for
+        return v with
+        {
+            Next = open.Length == 1 && open[0].Have == 0 && main.Any(x => x.State == "have") ? open[0].Number : null,
+            NextSoon = open.Length == 1 && open[0].State == "soon",
+            State = open.Length > 0 ? "can" : main.Any(x => x.State == "asked") ? "asked" : main.Length > 0 ? "have" : "can",
+            Partly = main.Any(x => x.Have > 0),
+        };
+    }
+
     private static AskedText Text(AskedTitle t, string lang)
         => t.Texts.TryGetValue(lang, out var x) || t.Texts.TryGetValue("en", out x) ? x : t.Texts.Values.FirstOrDefault() ?? new AskedText(t.Original, null);
 
@@ -322,7 +399,7 @@ public sealed class RequestService
             var n = have.GetValueOrDefault(s.Number);
             var by = ask?.Asks.Find(a => a.Seasons.Contains(s.Number));
             var state = s.Aired > 0 && n >= s.Aired ? "have" : by is not null ? "asked" : s.Aired == 0 ? "soon" : n > 0 ? "part" : "can";
-            return new SeasonView(s.Number, s.Name, s.Year, s.Episodes, n, state, state == "asked" ? Who(by!) : null, state == "asked" && by!.User == me);
+            return new SeasonView(s.Number, s.Name, s.Year, s.Episodes, n, state, state == "asked" ? Who(by!) : null, state == "asked" && by!.User == me, s.Poster);
         }).ToList();
     }
 
@@ -396,6 +473,7 @@ public sealed class RequestService
                 if (full is not null && list.Find(a => a.Kind == kind && a.Tmdb == id) is { } t)
                 {
                     t.Texts[lang] = new AskedText(full.Name, full.Poster);
+                    t.Backdrop = full.Backdrop ?? string.Empty;
                     n++;
                 }
             }
@@ -408,7 +486,7 @@ public sealed class RequestService
     {
         var x = Text(t, lang);
         var mine = t.Asks.Find(a => a.User == me);
-        return new AskedView(t.Kind, t.Tmdb, x.Name, t.Year, x.Poster, t.Asks.SelectMany(a => a.Seasons).Distinct().OrderBy(n => n == 0 ? int.MaxValue : n).ToArray(), t.Asks.ConvertAll(Who), mine is not null, mine?.Seasons ?? [], admin);
+        return new AskedView(t.Kind, t.Tmdb, x.Name, t.Year, x.Poster, t.Asks.SelectMany(a => a.Seasons).Distinct().OrderBy(n => n == 0 ? int.MaxValue : n).ToArray(), t.Asks.ConvertAll(Who), mine is not null, mine?.Seasons ?? [], admin, t.Backdrop);
     }
 
     private PersonView Who(Ask a)
@@ -449,7 +527,8 @@ public sealed record PersonView(string Id, string Name, string? Image, DateTime 
 /// <param name="Mine">Whether the reader is one of them.</param>
 /// <param name="MySeasons">The reader's seasons.</param>
 /// <param name="Admin">Whether the reader may remove it for everybody.</param>
-public sealed record AskedView(string Kind, int Id, string Name, int? Year, string? Poster, int[] Seasons, List<PersonView> People, bool Mine, int[] MySeasons, bool Admin);
+/// <param name="Backdrop">Wide picture's path.</param>
+public sealed record AskedView(string Kind, int Id, string Name, int? Year, string? Poster, int[] Seasons, List<PersonView> People, bool Mine, int[] MySeasons, bool Admin, string? Backdrop);
 
 /// <summary>A title found.</summary>
 /// <param name="Kind">"movie" or "series".</param>
@@ -462,7 +541,17 @@ public sealed record AskedView(string Kind, int Id, string Name, int? Year, stri
 /// <param name="Item">The library's item, when the reader may open it.</param>
 /// <param name="Next">The only season left to ask for, when the others are here.</param>
 /// <param name="NextSoon">It has not started yet.</param>
-public sealed record FoundView(string Kind, int Id, string Name, int? Year, string? Poster, string State, bool Partly, string? Item, int? Next = null, bool NextSoon = false);
+/// <param name="Backdrop">Wide picture's path.</param>
+public sealed record FoundView(string Kind, int Id, string Name, int? Year, string? Poster, string State, bool Partly, string? Item, int? Next = null, bool NextSoon = false, string? Backdrop = null);
+
+/// <summary>A title's page.</summary>
+/// <param name="Title">The title and where it stands.</param>
+/// <param name="Original">Original title.</param>
+/// <param name="Imdb">IMDb id.</param>
+/// <param name="More">Summary, people, pictures.</param>
+/// <param name="Seasons">Seasons (series).</param>
+/// <param name="Asked">The request, if there is one.</param>
+public sealed record TitleView(FoundView Title, string Original, string? Imdb, TmdbMore More, List<SeasonView> Seasons, AskedView? Asked);
 
 /// <summary>A series and its seasons.</summary>
 /// <param name="Id">TMDB id.</param>
@@ -481,7 +570,8 @@ public sealed record SeriesView(int Id, string Name, int? Year, string? Poster, 
 /// <param name="State">"have", "asked", "part" (some episodes are here), "soon" (nothing aired yet) or "can".</param>
 /// <param name="By">Who asked for it.</param>
 /// <param name="Mine">Whether it is the reader.</param>
-public sealed record SeasonView(int Number, string Name, int? Year, int Episodes, int Have, string State, PersonView? By, bool Mine);
+/// <param name="Poster">Poster path.</param>
+public sealed record SeasonView(int Number, string Name, int? Year, int Episodes, int Have, string State, PersonView? By, bool Mine, string? Poster);
 
 /// <summary>The other entry for what looks like the same work.</summary>
 /// <param name="Name">Title.</param>

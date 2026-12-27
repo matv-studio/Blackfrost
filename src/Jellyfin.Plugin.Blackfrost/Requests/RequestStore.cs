@@ -115,6 +115,9 @@ public sealed class AskedTitle
     /// <summary>Gets or sets the year.</summary>
     public int? Year { get; set; }
 
+    /// <summary>Gets or sets the wide picture's path, empty when TMDB has none, null when nobody asked yet.</summary>
+    public string? Backdrop { get; set; }
+
     /// <summary>Gets or sets the name and poster per language, as far as somebody looked at them.</summary>
     public Dictionary<string, AskedText> Texts { get; set; } = [];
 
@@ -127,7 +130,7 @@ public sealed class AskedTitle
     /// <returns>The copy.</returns>
     public AskedTitle Copy() => new()
     {
-        Kind = Kind, Tmdb = Tmdb, Imdb = Imdb, Tvdb = Tvdb, Original = Original, Year = Year,
+        Kind = Kind, Tmdb = Tmdb, Imdb = Imdb, Tvdb = Tvdb, Original = Original, Year = Year, Backdrop = Backdrop,
         Texts = new(Texts), Asks = Asks.ConvertAll(a => new Ask { User = a.User, At = a.At, Seasons = [.. a.Seasons] }),
     };
 }

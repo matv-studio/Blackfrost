@@ -116,3 +116,14 @@ Mention et logo TMDB : ni l'un ni l'autre, décision de l'utilisateur (27/12/202
 
 ## D34 - Carrés noirs, suite (27/12/2026)
 Le redessin (D32) couvrait déjà tout le thème dans Jellyfin Desktop. Ajoutés : l'arrivée des images posées en fond (affiches, panneau d'accueil), qui ne déclenche aucun événement dans la page, et les mouvements de la souris. Coupé pendant une lecture. Les fenêtres de la page des demandes n'ont pas de calque sur la page, sauf sur téléphone.
+
+## D35 - Demandes : fiche, affichage, attribution (27/12/2026)
+Demandes de l'utilisateur, codées sans maquette séparée (« on ajustera en cours »), à valider sur captures.
+- Fiche d'un titre : `#/search?bf=request&t=movie-335984`, mêmes mesures que la fiche de Jellyfin. Un titre déjà présent ouvre la fiche de Jellyfin.
+- Année entre parenthèses : filtre strict sur l'année affichée. Une parenthèse en cours de frappe est ignorée.
+- Taille des cartes : colonnes et espaces de `card.scss` de Jellyfin, pour être à l'échelle des pages Films et Séries. « Vignettes » = image large, comme l'affichage du même nom dans Jellyfin.
+- Pages : le réglage « titres par page » de Jellyfin (100 par défaut, 0 : tout sur une page).
+- Attribution : clic droit sur la photo de profil (appui long au doigt, OK sur TV). La date reste ; deux demandes d'une même personne pour une série n'en font plus qu'une.
+- Boutons et photos réduits de moitié sur les cartes ; la zone cliquable reste plus large que le dessin.
+- Langue : celle choisie à la main pour l'appareil, sinon la langue d'affichage ; titres dans la langue du serveur si « Traduire aussi les titres » est coupé. Repli en anglais si TMDB n'a rien, ou un titre dans un autre alphabet.
+- Quitter la page la remet sur la liste, sauf pour ouvrir un titre de la bibliothèque : son « retour » retrouve la recherche.

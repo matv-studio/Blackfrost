@@ -10,7 +10,7 @@ namespace Jellyfin.Plugin.Blackfrost.Requests;
 /// That class is not in the packages a plugin compiles against: it is called by name, and each argument is matched by
 /// its parameter's name, so that one more parameter in a later Jellyfin breaks nothing.
 /// </summary>
-public sealed class Tmdb
+public sealed partial class Tmdb
 {
     private const string TypeName = "MediaBrowser.Providers.Plugins.Tmdb.TmdbClientManager, MediaBrowser.Providers";
     private readonly IServiceProvider _services;
@@ -30,12 +30,21 @@ public sealed class Tmdb
     /// <summary>
     /// Films and series whose title matches, the closest first.
     /// </summary>
-    /// <param name="text">What was typed; a year at the end is understood ("dune 2021").</param>
+    /// <param name="typed">What was typed; a year at the end is understood ("dune 2021"), and between brackets it is the
+    /// only one wanted ("dune (2021)").</param>
     /// <param name="lang">Two-letter language of the titles.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The titles found.</returns>
-    public async Task<IReadOnlyList<TmdbTitle>> SearchAsync(string text, string lang, CancellationToken ct)
+    public async Task<IReadOnlyList<TmdbTitle>> SearchAsync(string typed, string lang, CancellationToken ct)
     {
+        // "(2021)": only that year. A bracket still being typed counts for nothing
+        var only = OnlyYear().Match(typed);
+        var text = only.Success ? typed[..only.Index].Trim() + " " + only.Groups[1].Value : OpenBracket().Replace(typed, string.Empty).Trim();
+        if (text.Length == 0 || (only.Success && only.Index == 0))
+        {
+            return [];
+        }
+
         var calls = new List<Task<IReadOnlyList<TmdbTitle>>> { FindAsync("movie", text, 0, lang, ct), FindAsync("series", text, 0, lang, ct) };
         var cut = text.LastIndexOf(' ');
         var bare = text;
@@ -55,24 +64,45 @@ public sealed class Tmdb
         double Score(TmdbTitle t, int rank)
         {
             string[] names = [Titles.Words(t.Name), Titles.Words(t.Original)];
-            string[] typed = [Titles.Words(text), Titles.Words(bare)];
-            return (names.Intersect(typed).Any() ? 3 : 0)
-                + (names.Any(n => typed.Any(w => w.Trim().Length > 0 && n.Contains(w, StringComparison.Ordinal))) ? 2 : 0)
+            string[] wanted = [Titles.Words(text), Titles.Words(bare)];
+            return (names.Intersect(wanted).Any() ? 3 : 0)
+                + (names.Any(n => wanted.Any(w => w.Trim().Length > 0 && n.Contains(w, StringComparison.Ordinal))) ? 2 : 0)
                 + (year > 0 && t.Year == year ? 4 : 0) + Math.Log2(1 + Math.Max(0, t.Popularity)) - (rank * .15);
         }
 
-        return (await Task.WhenAll(calls).ConfigureAwait(false))
+        var found = (await Task.WhenAll(calls).ConfigureAwait(false))
             .SelectMany(l => l.Select((t, i) => (Title: t, Score: Score(t, i))))
             .GroupBy(x => (x.Title.Kind, x.Title.Id))
             .Select(g => g.MaxBy(x => x.Score))
+            .Where(x => (!only.Success || x.Title.Year == year) && !Broken(x.Title, bare))
             .OrderByDescending(x => x.Score)
             .Select(x => x.Title)
             .Take(42)
             .ToArray();
+
+        // no title in this language: TMDB gives the original one, unreadable when it is in another alphabet. The
+        // English one then
+        if (found.Any(t => Foreign(t.Name, lang)))
+        {
+            try
+            {
+                var english = await Task.WhenAll(FindAsync("movie", bare, year, "en", ct), FindAsync("series", bare, year, "en", ct)).ConfigureAwait(false);
+                foreach (var t in found.Where(t => Foreign(t.Name, lang)))
+                {
+                    t.Name = english.SelectMany(l => l).FirstOrDefault(e => e.Kind == t.Kind && e.Id == t.Id && !Foreign(e.Name, lang))?.Name ?? t.Name;
+                }
+            }
+            catch (TmdbException)
+            {
+                // the original titles stay
+            }
+        }
+
+        return found;
     }
 
     /// <summary>
-    /// One film or series, with its identifiers elsewhere and its seasons.
+    /// One film or series in a language, completed in English where TMDB has no text in it.
     /// </summary>
     /// <param name="kind">"movie" or "series".</param>
     /// <param name="id">TMDB id.</param>
@@ -81,6 +111,41 @@ public sealed class Tmdb
     /// <returns>The title, or null when TMDB does not have it.</returns>
     public async Task<TmdbTitle?> GetAsync(string kind, int id, string lang, CancellationToken ct)
     {
+        var t = await ReadAsync(kind, id, lang, ct).ConfigureAwait(false);
+        if (t is null || lang == "en" || (t.More.Overview is not null && !Foreign(t.Name, lang)))
+        {
+            return t;
+        }
+
+        try
+        {
+            if (await ReadAsync(kind, id, "en", ct).ConfigureAwait(false) is { } e)
+            {
+                t.More.Overview ??= e.More.Overview;
+                t.Name = Foreign(t.Name, lang) && !Foreign(e.Name, lang) ? e.Name : t.Name;
+            }
+        }
+        catch (TmdbException)
+        {
+            // what there is
+        }
+
+        return t;
+    }
+
+    /// <summary>
+    /// Whether a title is written in another alphabet than the language's: letters outside Latin, for a language in Latin.
+    /// </summary>
+    /// <param name="name">A title.</param>
+    /// <param name="lang">Two-letter language.</param>
+    /// <returns>True when it is.</returns>
+    public static bool Foreign(string name, string lang)
+        => lang is not ("ja" or "ko" or "zh" or "ru" or "uk" or "bg" or "sr" or "mk" or "be" or "kk" or "mn" or "el" or "ar" or "fa" or "ur" or "he" or "hi" or "mr" or "bn" or "ta" or "te" or "ml" or "kn" or "gu" or "pa" or "th" or "ka" or "hy")
+            && name.Any(c => char.IsLetter(c) && c > '\u024F' && c is not (>= '\u1E00' and <= '\u1EFF'));
+
+    // one film or series, with its identifiers elsewhere and its seasons
+    private async Task<TmdbTitle?> ReadAsync(string kind, int id, string lang, CancellationToken ct)
+    {
         var o = await CallAsync(kind == "movie" ? "GetMovieAsync" : "GetSeriesAsync", Args(lang, ct, ("tmdbId", id))).ConfigureAwait(false);
         if (o is null)
         {
@@ -88,6 +153,7 @@ public sealed class Tmdb
         }
 
         var t = Read(kind, o);
+        More(t, o, lang);
         if (kind == "movie")
         {
             t.Imdb = Text(o, "ImdbId");
@@ -108,11 +174,25 @@ public sealed class Tmdb
             // how many are out: every one of an earlier season, up to the last one aired in the running season
             var known = n > 0 && last is not null && lastSeason > 0;
             var aired = known ? (n < lastSeason ? all : n == lastSeason ? Math.Min(all, lastEpisode) : 0) : (from <= DateTime.UtcNow ? all : 0);
-            t.Seasons.Add(new TmdbSeason(n, Text(s, "Name") ?? string.Empty, from?.Year, all, aired));
+            t.Seasons.Add(new TmdbSeason(n, Text(s, "Name") ?? string.Empty, from?.Year, all, aired, Text(s, "PosterPath")));
         }
 
         t.Seasons.Sort((a, b) => (a.Number == 0 ? int.MaxValue : a.Number).CompareTo(b.Number == 0 ? int.MaxValue : b.Number));   // specials last
         return t;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\(\s*((?:18|19|20)\d\d)\s*\)\s*$")]
+    private static partial System.Text.RegularExpressions.Regex OnlyYear();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\(\s*\d{0,4}\s*$")]
+    private static partial System.Text.RegularExpressions.Regex OpenBracket();
+
+    // the letters are there but across words: "dune" in "Voyage d'une main"
+    private static bool Broken(TmdbTitle t, string typed)
+    {
+        string word = Titles.Words(typed).TrimEnd(), key = Titles.Key(typed);
+        string[] names = [t.Name, t.Original];
+        return key.Length > 0 && names.Any(n => Titles.Key(n).Contains(key, StringComparison.Ordinal)) && !names.Any(n => Titles.Words(n).Contains(word, StringComparison.Ordinal));
     }
 
     private static Dictionary<string, object?> Args(string lang, CancellationToken ct, params (string Name, object? Value)[] more)
@@ -144,9 +224,39 @@ public sealed class Tmdb
             Original = original ?? string.Empty,
             Year = date?.Year,
             Poster = Text(o, "PosterPath"),
+            Backdrop = Text(o, "BackdropPath"),
             Popularity = Convert.ToDouble(Get(o, "Popularity") ?? 0d, CultureInfo.InvariantCulture),
         };
     }
+
+    // what a title's page shows
+    private static void More(TmdbTitle t, object o, string lang)
+    {
+        var film = t.Kind == "movie";
+        var m = t.More;
+        m.Overview = Text(o, "Overview");
+        m.Tagline = Text(o, "Tagline");
+        m.Vote = Number(o, "VoteCount") > 0 ? Math.Round(Convert.ToDouble(Get(o, "VoteAverage") ?? 0d, CultureInfo.InvariantCulture), 1) : null;
+        m.Minutes = film ? Number(o, "Runtime") : List(o, "EpisodeRunTime").Select(x => Convert.ToInt32(x, CultureInfo.InvariantCulture)).FirstOrDefault();
+        m.Ended = !film && Text(o, "Status") is "Ended" or "Canceled" ? (Get(o, "LastAirDate") as DateTime?)?.Year : null;
+        m.Genres = Names(o, "Genres");
+        m.Studios = Names(o, film ? "ProductionCompanies" : "Networks").Take(4).ToArray();
+        var crew = List(Get(o, "Credits"), "Crew").ToArray();
+        string[] By(Func<object, bool> which) => crew.Where(which).Select(x => Text(x, "Name")).OfType<string>().Distinct().Take(4).ToArray();
+        m.Directors = film ? By(x => Text(x, "Job") == "Director") : Names(o, "CreatedBy");
+        m.Writers = film ? By(x => Text(x, "Department") == "Writing") : [];
+        var country = Lang.Country(lang);
+        var ratings = (film ? List(Get(o, "Releases"), "Countries") : List(Get(o, "ContentRatings"), "Results"))
+            .Select(x => (Country: Text(x, "Iso_3166_1"), Rating: Text(x, film ? "Certification" : "Rating"))).Where(x => x.Rating is not null).ToArray();
+        m.Rating = ratings.FirstOrDefault(x => x.Country == country).Rating ?? ratings.FirstOrDefault(x => x.Country == "US").Rating;
+        m.Trailer = List(Get(o, "Videos"), "Results").Where(x => Text(x, "Site") == "YouTube" && Text(x, "Type") == "Trailer")
+            .OrderBy(x => Text(x, "Iso_639_1") == lang ? 0 : 1).Select(x => Text(x, "Key")).FirstOrDefault(k => k is not null && k.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'));
+        m.Cast = List(Get(o, "Credits"), "Cast").Take(20).Select(x => new TmdbPerson(Text(x, "Name") ?? string.Empty, Text(x, "Character"), Text(x, "ProfilePath"))).Where(x => x.Name.Length > 0).ToArray();
+    }
+
+    private static IEnumerable<object> List(object? o, string name) => (Get(o, name) as IEnumerable)?.Cast<object>() ?? [];
+
+    private static string[] Names(object? o, string name) => List(o, name).Select(x => Text(x, "Name")).OfType<string>().Distinct().ToArray();
 
     private static object? Get(object? o, string name) => o?.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance)?.GetValue(o);
 
@@ -227,6 +337,9 @@ public sealed class TmdbTitle
     /// <summary>Gets or sets the poster's path on TMDB.</summary>
     public string? Poster { get; set; }
 
+    /// <summary>Gets or sets the backdrop's path on TMDB.</summary>
+    public string? Backdrop { get; set; }
+
     /// <summary>Gets or sets the popularity.</summary>
     public double Popularity { get; set; }
 
@@ -238,7 +351,60 @@ public sealed class TmdbTitle
 
     /// <summary>Gets the seasons.</summary>
     public List<TmdbSeason> Seasons { get; } = [];
+
+    /// <summary>Gets what the title's page shows.</summary>
+    public TmdbMore More { get; } = new();
 }
+
+/// <summary>
+/// The rest of what TMDB knows of a title.
+/// </summary>
+public sealed class TmdbMore
+{
+    /// <summary>Gets or sets the summary.</summary>
+    public string? Overview { get; set; }
+
+    /// <summary>Gets or sets the tagline.</summary>
+    public string? Tagline { get; set; }
+
+    /// <summary>Gets or sets the average vote, out of ten.</summary>
+    public double? Vote { get; set; }
+
+    /// <summary>Gets or sets the length, or an episode's.</summary>
+    public int Minutes { get; set; }
+
+    /// <summary>Gets or sets the year a finished series ended.</summary>
+    public int? Ended { get; set; }
+
+    /// <summary>Gets or sets the parental rating.</summary>
+    public string? Rating { get; set; }
+
+    /// <summary>Gets or sets the trailer's YouTube id.</summary>
+    public string? Trailer { get; set; }
+
+    /// <summary>Gets or sets the genres.</summary>
+    public string[] Genres { get; set; } = [];
+
+    /// <summary>Gets or sets the studios, or a series' networks.</summary>
+    public string[] Studios { get; set; } = [];
+
+    /// <summary>Gets or sets the directors, or a series' creators.</summary>
+    public string[] Directors { get; set; } = [];
+
+    /// <summary>Gets or sets the writers.</summary>
+    public string[] Writers { get; set; } = [];
+
+    /// <summary>Gets or sets the main cast.</summary>
+    public TmdbPerson[] Cast { get; set; } = [];
+}
+
+/// <summary>
+/// Somebody of the cast.
+/// </summary>
+/// <param name="Name">Name.</param>
+/// <param name="Role">Role.</param>
+/// <param name="Photo">Picture path.</param>
+public sealed record TmdbPerson(string Name, string? Role, string? Photo);
 
 /// <summary>
 /// A season.
@@ -248,7 +414,8 @@ public sealed class TmdbTitle
 /// <param name="Year">The year it starts.</param>
 /// <param name="Episodes">Episodes announced.</param>
 /// <param name="Aired">Episodes already out.</param>
-public sealed record TmdbSeason(int Number, string Name, int? Year, int Episodes, int Aired);
+/// <param name="Poster">Poster path.</param>
+public sealed record TmdbSeason(int Number, string Name, int? Year, int Episodes, int Aired, string? Poster);
 
 /// <summary>
 /// Comparing titles.
