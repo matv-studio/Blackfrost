@@ -127,3 +127,6 @@ Demandes de l'utilisateur, codées sans maquette séparée (« on ajustera en co
 - Boutons et photos réduits de moitié sur les cartes ; la zone cliquable reste plus large que le dessin.
 - Langue : celle choisie à la main pour l'appareil, sinon la langue d'affichage ; titres dans la langue du serveur si « Traduire aussi les titres » est coupé. Repli en anglais si TMDB n'a rien, ou un titre dans un autre alphabet.
 - Quitter la page la remet sur la liste, sauf pour ouvrir un titre de la bibliothèque : son « retour » retrouve la recherche.
+
+## D36 - Demandes : cartes comme à l'accueil (27/12/2026)
+Demande de l'utilisateur, remplace la réduction de moitié de D35. Boutons et photo de profil : `--bf-cb` (25 k), les boutons des cartes de l'accueil. Survol identique (zoom 1,06 vers le haut, dégradé, halo, filet). « Modifier » et « Retirer » n'apparaissent qu'au survol ou au clavier, comme à l'accueil, toujours visibles au doigt ; le « + » des résultats reste visible. Barre de recherche : 50 k de haut au lieu de 62, 600 k de large au lieu de 760.

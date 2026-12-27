@@ -1,3 +1,10 @@
+## Theme 1.3.1
+
+Theme only: installed from Blackfrost › Updates or at night, no new plugin version.
+
+- Request content: the posters answer to the pointer as on the home page (zoom, shade, backlight and line in the accent colour), and their buttons have the same size and place. Change and Remove come with the pointer or the keyboard; a touch screen always shows them.
+- Request content: smaller search field.
+
 ## Blackfrost 1.2.0, theme 1.3.0
 
 New plugin version: update Blackfrost in Dashboard › Plugins, then restart Jellyfin. The theme needs it.
