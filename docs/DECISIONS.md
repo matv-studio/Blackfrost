@@ -136,4 +136,9 @@ L'app est native : aucun thème possible depuis le serveur. Un plugin peut en re
 - Reconnaître l'app : son nom de client contient « Android TV ». Les demandes d'images ne portent pas de compte : une marque est ajoutée aux étiquettes d'images (`ImageTags`...) dans les réponses, l'app la renvoie dans l'adresse de l'image, le serveur redessine alors l'image (SkiaSharp, livré avec Jellyfin). 11 à 33 ms par affiche, gardée ensuite par l'app.
 - Accueil : l'ordre est réécrit dans la réponse à l'app seulement ; rien n'est enregistré, l'interface web garde le sien. À traiter : l'app renvoie tous ses réglages quand on en change un, il faut alors écarter les valeurs imposées.
 - Rangée « Vos demandes » : fausse bibliothèque, dans le groupe des derniers ajouts (titre imposé : « Récemment ajouté dans … »). Elle apparaît aussi dans « Mes médias » : son ouverture reste à traiter.
-En suspens : validation de la maquette, essai sur un vrai appareil.
+Essai dans l'app 0.20.3 elle-même (27/12/2026, émulateur Android TV 7.1 sans accélération, bibliothèque inventée, « Vos demandes » remplie avec les cinq derniers films) : images, fonds, ordre de l'accueil, rangée et son ouverture fonctionnent ; prototype retiré, l'app revient à son état d'origine. Pièges :
+- L'app garde une image tant que son étiquette ne change pas : la marque doit porter une version (dessin, réglages).
+- Une fausse bibliothèque sans `DisplayPreferencesId` ferme l'app à l'ouverture.
+- « Nouveau » en haut à gauche : en bas, elle couvre la barre de progression et le titre de l'affiche. Pas d'étiquette sur un titre commencé, vu, ou sur un épisode ; plus bas si le cœur des favoris est là (pas encore vu à l'écran).
+- L'affiche de la fiche a des angles droits : filet droit, sans étiquette.
+En suspens : accord de l'utilisateur pour coder la fonction dans le plugin, essai sur un vrai boîtier (fluidité), favoris, changement d'un réglage dans l'app.
