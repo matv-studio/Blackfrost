@@ -1,7 +1,8 @@
 # État
 
-Mis à jour le 27/12/2026.
+Mis à jour le 28/12/2026.
 
+- Publié le 28/12/2026 : thème 1.3.3 (D39).
 - Publiés le 27/12/2026 : plugin 1.2.0 et thème 1.3.0 (D35).
 - Publié le 27/12/2026 : thème 1.3.2 (D38).
 - Publié le 27/12/2026 : thème 1.3.1 (D36).
@@ -32,3 +33,8 @@ Mis à jour le 27/12/2026.
 - Carrés noirs de Jellyfin Desktop : contournement publié (D32), étendu (D34) ; retour de l'utilisateur attendu.
 - Barres dessinées par le thème : à confirmer par l'utilisateur dans Jellyfin Desktop.
 - Après le passage à « Tout le serveur » : retirer l'ancien CSS, les 3 scripts, puis JavaScript Injector.
+
+## Serveur d'essai (à refaire si le conteneur a changé)
+- Jellyfin 12.4 portable (repo.jellyfin.org), jellyfin-ffmpeg portable (celui du système ne suffit pas), comptes `tester` (administrateur) et `viewer`.
+- Serveur et bibliothèques en anglais, 14 films dont Dune et Arrival, 6 séries dont The Office (2005) avec seulement S02E01 et S02E02, quelques lectures commencées.
+- Réglages › Langues : `fr,es`, puis lancer la tâche « Traduire titres et résumés ».

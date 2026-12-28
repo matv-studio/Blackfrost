@@ -23,7 +23,8 @@
       askN: 'Demander {n} saisons', ask1: 'Demander 1 saison', askAll: 'Demander toutes les saisons', askS: 'Demander', save: 'Enregistrer', nothing: 'Aucune saison à demander', close: 'Fermer',
       likeH: 'Est-ce le même titre ?', likeNew: 'Ta demande', likeHave: 'Déjà disponible', likeAsked: 'Déjà demandé', same: 'C’est le même', other: 'Demander quand même', dupHave: 'Déjà disponible : {n}', dupAsked: 'Déjà demandé : {n}', full: 'La liste des demandes est pleine', missing: 'TMDB n’a plus ce titre',
       now: 'à l’instant', you: '{n} (toi)', trailer: 'Bande-annonce', director: 'Réalisation', creator: 'Création', writers: 'Scénario', studio: 'Studio', network: 'Diffusion', genres: 'Genres', original: 'Titre original', cast: 'Distribution', seasonsH: 'Saisons', h: ' h ', min: ' min',
-      page: 'Voir la fiche', askedBy: 'Demandé par', assign: 'Attribuer la demande', assignTo: 'Attribuer à un autre compte', assigned: 'Demande attribuée à {n}', findUser: 'Rechercher un compte', assignTip: 'Clic droit : attribuer', viewP: 'Affiches', viewT: 'Vignettes', view: 'Affichage', prev: 'Page précédente', next: 'Page suivante', pages: 'Pages', pageOf: 'Page {a} sur {b}'
+      page: 'Voir la fiche', askedBy: 'Demandé par', assign: 'Attribuer la demande', assignTo: 'Attribuer à un autre compte', assigned: 'Demande attribuée à {n}', findUser: 'Rechercher un compte', assignTip: 'Clic droit : attribuer', viewP: 'Affiches', viewT: 'Vignettes', view: 'Affichage', prev: 'Page précédente', next: 'Page suivante', pages: 'Pages', pageOf: 'Page {a} sur {b}',
+      sort: 'Tri', byAdded: 'Ajouts récents', addedS: 'Récents', byDate: 'Date de sortie', dateS: 'Date', desc: 'Ordre décroissant (inverser)', asc: 'Ordre croissant (inverser)'
     },
     en: {
       title: 'Request content', short: 'Request', ph: 'Title of a film or a series', phS: 'Film or series', field: 'Title of a film or a series', clear: 'Clear',
@@ -34,7 +35,8 @@
       askN: 'Request {n} seasons', ask1: 'Request 1 season', askAll: 'Request all seasons', askS: 'Request', save: 'Save', nothing: 'No season to request', close: 'Close',
       likeH: 'Is it the same title?', likeNew: 'Your request', likeHave: 'Already available', likeAsked: 'Already requested', same: 'It is the same', other: 'Request anyway', dupHave: 'Already available: {n}', dupAsked: 'Already requested: {n}', full: 'The list of requests is full', missing: 'TMDB no longer has this title',
       now: 'just now', you: '{n} (you)', trailer: 'Trailer', director: 'Director', creator: 'Created by', writers: 'Writers', studio: 'Studio', network: 'Network', genres: 'Genres', original: 'Original title', cast: 'Cast', seasonsH: 'Seasons', h: 'h ', min: 'm',
-      page: 'See its page', askedBy: 'Requested by', assign: 'Assign the request', assignTo: 'Assign to another account', assigned: 'Request assigned to {n}', findUser: 'Find an account', assignTip: 'Right click: assign', viewP: 'Posters', viewT: 'Thumbnails', view: 'View', prev: 'Previous page', next: 'Next page', pages: 'Pages', pageOf: 'Page {a} of {b}'
+      page: 'See its page', askedBy: 'Requested by', assign: 'Assign the request', assignTo: 'Assign to another account', assigned: 'Request assigned to {n}', findUser: 'Find an account', assignTip: 'Right click: assign', viewP: 'Posters', viewT: 'Thumbnails', view: 'View', prev: 'Previous page', next: 'Next page', pages: 'Pages', pageOf: 'Page {a} of {b}',
+      sort: 'Sort', byAdded: 'Date added', addedS: 'Added', byDate: 'Release date', dateS: 'Date', desc: 'Descending (reverse)', asc: 'Ascending (reverse)'
     }
   };
   function lang() {
@@ -127,6 +129,31 @@
     var size = (window.devicePixelRatio || 1) < 1.3 ? 'w500' : 'w780';
     return '<span class="bf-rq-no">' + ic(I.film, 1.4) + '</span>' + (v.Backdrop || v.Poster ? '<img alt="" loading="lazy" decoding="async" src="' + IMG + size + esc(v.Backdrop || v.Poster) + '">' : '');
   }
+  // the order of the list, as the libraries': by request (when asked) or by release, either way round. Kept per account on this device
+  function sort() {
+    if (!S.sort) { var o = null; try { o = JSON.parse(localStorage.getItem('bf-rq-sort-' + me())); } catch (e) {} S.sort = { k: o && o.k === 'date' ? 'date' : 'added', up: !!(o && o.up) }; }
+    return S.sort;
+  }
+  function setSort(k) {   // null: the other way round. Another sort starts with the newest, as in the libraries
+    var o = sort(); S.sort = k ? { k: k, up: k === o.k && o.up } : { k: o.k, up: !o.up }; S.page = 1;
+    try { localStorage.setItem('bf-rq-sort-' + me(), JSON.stringify(S.sort)); } catch (e) {}
+    paint();
+  }
+  function askedAt(v) { return Math.max.apply(null, [0].concat(v.People.map(function (p) { return Date.parse(p.At) || 0; }))); }
+  function released(v) { return Date.parse(v.Date || '') || (v.Year ? Date.UTC(v.Year, 0, 1) : 0); }   // plugin before 1.2.1: the year alone
+  function sorted(l) {
+    var o = sort(), by = o.k === 'date' ? released : askedAt, way = o.up ? 1 : -1;
+    return l.map(function (v, i) { return { v: v, n: by(v), a: askedAt(v), i: i }; }).sort(function (x, y) {
+      if (!x.n !== !y.n) return x.n ? -1 : 1;   // no date yet: last, both ways
+      return (x.n - y.n) * way || y.a - x.a || x.i - y.i;
+    }).map(function (x) { return x.v; });
+  }
+  function sortBar() {
+    var o = sort(), s = phone();
+    return '<div class="bf-ts-seg bf-rq-so" role="group" aria-label="' + T('sort') + '">' + [['date', 'byDate', 'dateS'], ['added', 'byAdded', 'addedS']].map(function (x) {
+      return '<button type="button" data-a="sort" data-v="' + x[0] + '" aria-pressed="' + (o.k === x[0]) + '"' + (s ? ' aria-label="' + T(x[1]) + '"' : '') + '>' + T(x[s ? 2 : 1]) + '</button>';
+    }).join('') + '<button type="button" class="dir" data-a="turn" title="' + T(o.up ? 'asc' : 'desc') + '" aria-label="' + T(o.up ? 'asc' : 'desc') + '">' + ic(o.up ? '<path d="M12 19V5M6 11l6-6 6 6"/>' : '<path d="M12 5v14M6 13l6 6 6-6"/>', 2) + '</button></div>';
+  }
   function named2(p) { var n = p.Name || T('gone'); return p.Id === me() ? T('you', n) : n; }
   function since(p, film) { return ago(p.At) + (film || !(p.Seasons || []).length ? '' : ' · ' + seasonsText(p.Seasons)); }
   function face(p, sub, admin) {
@@ -218,9 +245,10 @@
       else if (S.found && !shown.length) h = (l.length ? tabs() : '') + '<div class="bf-rq-msg" role="status"><p>' + T(l.length ? 'noType' : 'none') + '</p></div>';
       else if (S.found) h = tabs(1) + '<div class="bf-rq-g">' + shown.map(foundCard).join('') + '</div>';
     } else if ((S.list || []).length) {
-      var w = S.list.filter(function (v) { return S.kind === 'all' || v.Kind === S.kind; });
+      var w = sorted(S.list.filter(function (v) { return S.kind === 'all' || v.Kind === S.kind; }));
       var size = pageSize(), n = size ? Math.max(1, Math.ceil(w.length / size)) : 1; S.page = Math.min(n, Math.max(1, S.page));
-      h = tabs(n) + '<h2>' + T('waiting') + '<span>' + w.length + '</span></h2>' + (w.length ? '<div class="bf-rq-g">' + (size ? w.slice((S.page - 1) * size, S.page * size) : w).map(askedCard).join('') + '</div>' + (n > 1 ? '<div class="bf-rq-ft">' + pager(n) + '</div>' : '') : '<div class="bf-rq-msg" role="status"><p>' + T('noType') + '</p></div>');
+      var h2 = '<h2>' + T('waiting') + '<span>' + w.length + '</span></h2>';
+      h = tabs(n, true) + (phone() ? '<div class="bf-rq-hd">' + h2 + sortBar() + '</div>' : h2) + (w.length ? '<div class="bf-rq-g">' + (size ? w.slice((S.page - 1) * size, S.page * size) : w).map(askedCard).join('') + '</div>' + (n > 1 ? '<div class="bf-rq-ft">' + pager(n) + '</div>' : '') : '<div class="bf-rq-msg" role="status"><p>' + T('noType') + '</p></div>');
     }
     b.classList.toggle('thumb', thumb());
     if (body.__h === h) return;
@@ -250,13 +278,13 @@
     var b = function (a, d, label, off) { return '<button type="button" data-a="page" data-v="' + a + '" title="' + label + '" aria-label="' + label + '"' + (off ? ' disabled' : '') + '>' + ic(d, 2) + '</button>'; };
     return '<div class="bf-ts-seg bf-rq-pg" role="group" aria-label="' + T('pages') + '">' + b(-1, '<path d="M14.5 6 8.5 12l6 6"/>', T('prev'), S.page <= 1) + '<span aria-label="' + T('pageOf', { a: S.page, b: n }) + '">' + S.page + '\u2009/\u2009' + n + '</span>' + b(1, '<path d="m9.5 6 6 6-6 6"/>', T('next'), S.page >= n) + '</div>';
   }
-  function tabs(n) {
+  function tabs(n, list) {
     var t = thumb(), look = [['', 'viewP', '<rect x="4" y="4" width="6.6" height="16" rx="1.8"/><rect x="13.4" y="4" width="6.6" height="16" rx="1.8"/>', !t], ['thumb', 'viewT', '<rect x="3.5" y="4.5" width="17" height="6.4" rx="1.8"/><rect x="3.5" y="13.1" width="17" height="6.4" rx="1.8"/>', t]].map(function (x) {
       return '<button type="button" data-a="look" data-v="' + x[0] + '" title="' + T(x[1]) + '" aria-label="' + T(x[1]) + '" aria-pressed="' + x[3] + '">' + ic(x[2], 1.9) + '</button>';
     }).join('');
     return '<div class="bf-rq-tl"><div class="bf-ts-seg bf-rq-tabs" role="group" aria-label="' + T('type') + '">' + [['all', 'all'], ['movie', 'movies'], ['series', 'series']].map(function (t) {
       return '<button type="button" data-a="kind" data-v="' + t[0] + '" aria-pressed="' + (S.kind === t[0]) + '">' + T(t[1]) + '</button>';
-    }).join('') + '</div>' + (n ? '<span class="gr"></span>' + (n > 1 ? pager(n) : '') + '<div class="bf-ts-seg bf-rq-vw" role="group" aria-label="' + T('view') + '">' + look + '</div>' : '') + '</div>';
+    }).join('') + '</div>' + (list && !phone() ? sortBar() : '') + (n ? '<span class="gr"></span>' + (n > 1 ? pager(n) : '') + '<div class="bf-ts-seg bf-rq-vw" role="group" aria-label="' + T('view') + '">' + look + '</div>' : '') + '</div>';
   }
   function click(e) {
     var t = e.target.closest('[data-a]'), f = !t && e.target.closest('.bf-rq-c .bf-rq-f');
@@ -267,6 +295,8 @@
     if (a === 'retry') return search(true);
     if (a === 'kind') { S.kind = t.dataset.v; S.page = 1; return paint(); }
     if (a === 'page') { S.page += +t.dataset.v; paint(); return window.scrollTo(0, 0); }
+    if (a === 'sort') return setSort(t.dataset.v);
+    if (a === 'turn') return setSort(null);
     if (a === 'look') { S.look = t.dataset.v; try { localStorage.setItem('bf-rq-view-' + me(), S.look); } catch (x) {} return paint(); }
     if (a === 'add') return ask(pick(k));
     if (a === 'assign') return assign(asked(k), t.dataset.u);
@@ -511,7 +541,7 @@
     var i = D.querySelector('.page:not(.hide) #searchTextInput'), pg = i && i.closest('.page');
     if (S.box && pg && pg.contains(S.box)) return turn();
     if (!pg) return;
-    if (S.user !== me()) { S.user = me(); S.q = ''; S.found = S.list = null; S.phase = ''; S.kind = 'all'; S.look = null; }
+    if (S.user !== me()) { S.user = me(); S.q = ''; S.found = S.list = null; S.phase = ''; S.kind = 'all'; S.look = S.sort = null; }
     pg.appendChild(S.box || build());
     S.first = !phone() && !tv();   // a keyboard: ready to type
     S.cur = wanted();

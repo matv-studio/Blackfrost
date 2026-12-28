@@ -142,7 +142,8 @@ Essai dans l'app 0.20.3 elle-même (27/12/2026, émulateur Android TV 7.1 sans a
 - « Nouveau » en haut à gauche : en bas, elle couvre la barre de progression et le titre de l'affiche. Pas d'étiquette sur un titre commencé, vu, ou sur un épisode ; plus bas si le cœur des favoris est là (pas encore vu à l'écran).
 - L'affiche de la fiche a des angles droits : filet droit, sans étiquette.
 Deuxième passage avec des films libres et leurs visuels TMDB : même résultat, le fondu rend les textes nettement plus lisibles sur les fonds clairs. L'image de « Vos demandes » doit elle aussi changer d'étiquette avec son contenu.
-En suspens : accord de l'utilisateur pour coder la fonction dans le plugin, essai sur un vrai boîtier (fluidité), favoris, changement d'un réglage dans l'app.
+**Abandonné par l'utilisateur le 28/12/2026** : rien n'est codé dans le plugin.
+Était en suspens : accord de l'utilisateur pour coder la fonction dans le plugin, essai sur un vrai boîtier (fluidité), favoris, changement d'un réglage dans l'app.
 
 ## D38 - Carrés noirs, défilement, arrivée sur l'accueil (27/12/2026)
 Deux enregistrements de l'utilisateur (thème 1.3.1), étudiés image par image.
@@ -152,3 +153,8 @@ Deux enregistrements de l'utilisateur (thème 1.3.1), étudiés image par image.
 - **Défilement** : Qt déplace la page d'un cran entier (son défilement doux est coupé par défaut). Le thème fait glisser la page. L'image suivante répare aussi la précédente.
 - **Accueil** : Jellyfin reconstruit l'accueil à chaque visite ; les rangées n'étaient placées qu'au contrôle suivant (120 ms, plus d'une seconde sur la vidéo) et passaient sur la bannière ; la bannière suivait l'adresse, pas la page affichée. `homeSync` agit avant l'affichage. Les rangées glissaient alors sous la souris et changeaient la bannière : un pointeur immobile ne choisit plus.
 - Non vérifiable ici (pas de carte NVIDIA) : le nombre de carrés noirs restants. Recours sûr si cela ne suffit pas : lancer Jellyfin Desktop avec `--disable-gpu`.
+
+## D39 - Tri des demandes, molette plus vive (28/12/2026)
+- Tri de la liste « En attente » : date de sortie ou ajouts récents (date de la demande), et sens inverse. Mêmes mots, même ordre et même geste que la barre des bibliothèques ; choisi par compte et par appareil. Un titre sans date va toujours à la fin. Pas de tri sur les résultats de recherche : TMDB les classe par pertinence. Téléphone : la barre est à côté de « En attente », la rangée du haut est pleine.
+- Le serveur (plugin 1.2.0) n'envoie que l'année de sortie : à année égale, la demande la plus récente passe devant. Le thème lit la date exacte (`Date`) dès que le plugin la donne.
+- Molette dans Jellyfin Desktop : l'utilisateur trouvait le glissement de D38 lent. Constante de temps 62 -> 20 ms, arrêt en 0,12 s, distance inchangée.

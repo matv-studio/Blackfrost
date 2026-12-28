@@ -745,6 +745,23 @@ with sync_playwright() as p:
         r.wait_for_timeout(2000)
         n = lambda: (r.locator(".bf-rq-c").count(), r.inner_text(".bf-rq-body h2 span"))
         a0 = n()
+        # its order: by request or by release, both ways, remembered; a day decides between titles of one year
+        ks = lambda: [x.split(":")[1] for x in r.evaluate("()=>[...document.querySelectorAll('.bf-rq-c')].map(e=>e.dataset.k)")]
+        so = [ks()]
+        r.click('.bf-rq-so [data-a="turn"]')
+        so.append(ks())
+        r.click('.bf-rq-so [data-v="date"]')
+        so.append(ks())
+        r.click('.bf-rq-so [data-a="turn"]')
+        so.append(ks())
+        reload(r)
+        r.evaluate("()=>{location.hash='#/search?bf=request'}")
+        r.wait_for_timeout(2500)
+        so.append(ks())
+        on_ = r.locator('.bf-rq-so [aria-pressed="true"]').inner_text()
+        NEW, OLD = ["335984", "1396"], ["1396", "335984"]   # film: newer release, asked first
+        ok("sorted by request or release, either way, remembered", so == [OLD, NEW, NEW, OLD, OLD] and on_ == "Date de sortie", (so, on_))
+        r.click('.bf-rq-so [data-v="added"]')
         r.click('.bf-rq-tabs [data-v="movie"]')
         a1 = (n(), r.locator('.bf-rq-c[data-k^="movie"]').count())
         r.click('.bf-rq-tabs [data-v="series"]')
@@ -907,7 +924,7 @@ with sync_playwright() as p:
         lib = r.evaluate("async()=>(await ApiClient.getUserViews({},ApiClient.getCurrentUserId())).Items.filter(x=>x.CollectionType=='movies')[0].Id")
         r.evaluate("i=>{location.hash='#/movies?topParentId='+i+'&collectionType=movies'}", lib)
         r.wait_for_timeout(4500)
-        q = r.evaluate("()=>[...document.querySelectorAll('.page:not(.hide) .card')].filter(e=>e.offsetWidth)[2].querySelector('.cardScalable').getBoundingClientRect().width")
+        q = r.evaluate("()=>[...document.querySelectorAll('.page:not(.hide) .card')].filter(e=>e.offsetWidth)[2].querySelector('.cardScalable').getBoundingClientRect().width+(innerWidth-document.documentElement.clientWidth)/3*(innerWidth<600)")
         ok(name + ": posters as wide as in Movies", abs(q - z["p"]) < 1, (q, z["p"]))
         r.evaluate("()=>{location.hash='#/search?bf=request'}")
         r.wait_for_timeout(2500)

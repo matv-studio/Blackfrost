@@ -1,3 +1,10 @@
+## Theme 1.3.3
+
+Theme only: installed from Blackfrost › Updates or at night, no new plugin version.
+
+- Request content: the list can be sorted by release date or by request date, either way round, as in the libraries. The choice is kept per account on each device.
+- Jellyfin Desktop: the wheel's glide is much shorter (0.12 s instead of 0.3 s).
+
 ## Theme 1.3.2
 
 Theme only: installed from Blackfrost › Updates or at night, no new plugin version.

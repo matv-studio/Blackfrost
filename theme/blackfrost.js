@@ -170,7 +170,7 @@
   })();
   /* ---------- Jellyfin Desktop: the wheel. Qt moves the page by a whole notch at once (its smooth scrolling is off):
      the page jumped, and each jump was a single picture, the very one Qt can show unfinished. Here a notch is a
-     short glide: the eye follows, and the next picture mends the one before. Touchpads (small steps) and reduced
+     short glide (0.12 s): the eye follows, and the next picture mends the one before. Touchpads (small steps) and reduced
      effects keep the browser's own scrolling ---------- */
   (function () {
     if (!DESK_APP) return;
@@ -192,7 +192,7 @@
       var n = g.n;
       if (!n.isConnected || Math.abs(n.scrollTop - g.at) > 2) return stop();   // moved by something else: it wins
       var dt = Math.min(50, Math.max(1, now - (g.t || now - 16))); g.t = now;
-      g.y += (g.to - g.y) * (1 - Math.exp(-dt / 62));
+      g.y += (g.to - g.y) * (1 - Math.exp(-dt / 20));
       if (Math.abs(g.to - g.y) < .6) g.y = g.to;
       n.scrollTop = g.y; g.at = n.scrollTop;
       if (g.y === g.to) return stop();
