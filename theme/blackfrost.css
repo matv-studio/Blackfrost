@@ -1173,7 +1173,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
 .bf-wall-grid { position: absolute; top: -3%; left: -2%; right: -2%; display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; opacity: .38; -webkit-filter: grayscale(1); filter: grayscale(1); }
 .bf-wall-col { display: flex; flex-direction: column; gap: 16px; animation: none !important; }
 .bf-wall-col.rev { animation-direction: reverse; }
-.bf-wall-col img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 12px; display: block; }
+.bf-wall-col img { width: 100%; aspect-ratio: 2 / 3; /* old engines: the picture's own shape, once loaded */ object-fit: cover; border-radius: 12px; display: block; }
 @keyframes bf-wall { from { transform: translate3d(0,0,0); } to { transform: translate3d(0,-50%,0); } }
 #loginPage > :not(.bf-wall) { position: relative; z-index: 1; }
 
@@ -1577,6 +1577,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
   --bf-shade: linear-gradient(0deg, rgba(10,10,11,.58) 0%, rgba(10,10,11,.36) 12%, rgba(10,10,11,.15) 26%, rgba(10,10,11,.04) 38%, rgba(10,10,11,0) 48%) 0 0 / 100% calc(100% - var(--bf-bar-h, 0px)) no-repeat;
 }
 .card:has(.itemProgressBar, .itemLinearProgress) { --bf-bar-h: calc(4 * var(--bf-k) + 1px); }
+.card.bf-h-bar { --bf-bar-h: calc(4 * var(--bf-k) + 1px); }
 .cardOverlayContainer {                                        /* [dom] */
   background:
     linear-gradient(180deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 26%),
@@ -1687,7 +1688,7 @@ header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root .MuiButton-root {
 /* the check is drawn in CSS so it shows on every engine; its middle is the middle of the disc */
 .playedIndicator { position: relative; }
 .playedIndicator::after {
-  content: ""; position: absolute; inset: 0; margin: auto; width: 62%; height: 62%; background: var(--bf-done);
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: auto; width: 62%; height: 62%; background: var(--bf-done);
   -webkit-mask: var(--bf-g-check) 50% 50% / contain no-repeat; mask: var(--bf-g-check) 50% 50% / contain no-repeat;
 }
 .countIndicator {                                              /* [dom] */
@@ -2612,6 +2613,7 @@ html.layout-mobile[data-theme="dark"] header.MuiAppBar-root::before { display: n
 .layout-mobile header.MuiAppBar-root > .MuiToolbar-root:first-child .MuiIconButton-root svg { width: 21px; height: 21px; }
 .layout-mobile header.MuiAppBar-root > .MuiToolbar-root:first-child .MuiAvatar-root { width: 30px !important; height: 30px !important; }
 .layout-mobile header.MuiAppBar-root > .MuiToolbar-root:first-child button:has(> .MuiAvatar-root) { width: 34px; height: 34px; }
+.layout-mobile header.MuiAppBar-root > .MuiToolbar-root:first-child button.bf-h-av { width: 34px; height: 34px; }
 /* home: the hero picture starts at the very top, behind the bar (see #bf-mhero: the 48px pull-up matches the bar) */
 .layout-mobile .homeLibraryButton {
   flex: 0 0 auto;
@@ -3667,8 +3669,8 @@ html.bf-lite.layout-mobile .bf-ovf { -webkit-mask-image: none; mask-image: none;
    Under the pointer each one glides to the place of its button, which takes over once it is there: never two at once.
    .cardScalable::before = heart, .cardPadder::after = check (.cardScalable::after is the "New" badge) */
 :root { --bf-mk-t: 190ms; --bf-mk-d: calc(var(--bf-cb) + 5 * var(--bf-k)); }
-.card:has(.cardOverlayButton-br :is(.ratingbutton-icon-withrating, svg[data-testid="FavoriteIcon"].MuiSvgIcon-colorError)) .cardScalable::before,
-.card:has(.cardOverlayButton-br :is(.playstatebutton-icon-played, svg[data-testid="CheckIcon"].MuiSvgIcon-colorError)) .cardPadder::after,
+.card:has(.cardOverlayButton-br .ratingbutton-icon-withrating, .cardOverlayButton-br svg[data-testid="FavoriteIcon"].MuiSvgIcon-colorError) .cardScalable::before,
+.card:has(.cardOverlayButton-br .playstatebutton-icon-played, .cardOverlayButton-br svg[data-testid="CheckIcon"].MuiSvgIcon-colorError) .cardPadder::after,
 .layout-desktop .bf-fv-card:has(button[data-a="fav"].on) .bf-fv-img::before,
 .layout-desktop .bf-fv-card:has(button[data-a="seen"].on) .bf-fv-img::after {
   content: ""; position: absolute; z-index: 3; pointer-events: none;
@@ -3678,8 +3680,19 @@ html.bf-lite.layout-mobile .bf-ovf { -webkit-mask-image: none; mask-image: none;
   box-shadow: inset 0 0 0 1px var(--bf-hair-2);
   transition: transform var(--bf-mk-t) var(--bf-ease), background-color var(--bf-mk-t) ease, opacity 0s;
 }
+/* engines without :has (Jellyfin Media Player, older TVs): the script says it with classes (oldEngine). In rules of their
+   own, here and below: an engine drops a whole rule for one selector it does not know */
+.card.bf-h-fav .cardScalable::before, .card.bf-h-seen .cardPadder::after, .layout-desktop .bf-fv-card.bf-h-fav .bf-fv-img::before, .layout-desktop .bf-fv-card.bf-h-seen .bf-fv-img::after {
+  content: ""; position: absolute; z-index: 3; pointer-events: none;
+  right: calc(10 * var(--bf-k)); bottom: calc(10 * var(--bf-k));
+  width: var(--bf-cb); height: var(--bf-cb); border-radius: 50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0.17 24 24'%3E%3Cpath fill='%23ff4d61' d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") 50% 50% / var(--bf-ci) var(--bf-ci) no-repeat rgba(10,10,11,.62);
+  box-shadow: inset 0 0 0 1px var(--bf-hair-2);
+  transition: transform var(--bf-mk-t) var(--bf-ease), background-color var(--bf-mk-t) ease, opacity 0s;
+}
 .card .cardPadder::after, .layout-desktop .bf-fv-card .bf-fv-img::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0.2 0.3 24 24'%3E%3Cpath fill='%233ddc97' d='M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") !important; }
-.card:has(.cardOverlayButton-br :is(.ratingbutton-icon-withrating, svg[data-testid="FavoriteIcon"].MuiSvgIcon-colorError)) .cardPadder::after { transform: translateX(calc(-1 * var(--bf-mk-d))); }
+.card:has(.cardOverlayButton-br .ratingbutton-icon-withrating, .cardOverlayButton-br svg[data-testid="FavoriteIcon"].MuiSvgIcon-colorError) .cardPadder::after { transform: translateX(calc(-1 * var(--bf-mk-d))); }
+.card.bf-h-fav .cardPadder::after { transform: translateX(calc(-1 * var(--bf-mk-d))); }
 .card:hover .cardScalable::before { transform: translateX(calc(-1 * var(--bf-mk-d))); }
 .card:hover .cardPadder::after { transform: translateX(calc(-2 * var(--bf-mk-d))) !important; }
 /* Favorites page: two buttons, larger; the heart is already at its place */
@@ -3687,29 +3700,36 @@ html.bf-lite.layout-mobile .bf-ovf { -webkit-mask-image: none; mask-image: none;
 .layout-desktop .bf-fv-card .bf-fv-img::before, .layout-desktop .bf-fv-card .bf-fv-img::after {
   width: calc(34 * var(--bf-k)) !important; height: calc(34 * var(--bf-k)) !important; background-size: calc(18 * var(--bf-k)) calc(18 * var(--bf-k)) !important;
 }
-.layout-desktop .bf-fv-card:has(button[data-a="fav"].on) .bf-fv-img::after, .layout-desktop .bf-fv-card:hover .bf-fv-img::after { transform: translateX(calc(-1 * var(--bf-mk-d))); }
+.layout-desktop .bf-fv-card:has(button[data-a="fav"].on) .bf-fv-img::after { transform: translateX(calc(-1 * var(--bf-mk-d))); }
+.layout-desktop .bf-fv-card.bf-h-fav .bf-fv-img::after, .layout-desktop .bf-fv-card:hover .bf-fv-img::after { transform: translateX(calc(-1 * var(--bf-mk-d))); }
 .card .cardPadder { contain: none; }   /* its mark is placed in the picture's frame, above the hover veil */
 /* the hand-over */
 .card:hover .cardScalable::before, .card:hover .cardPadder::after, .bf-fv-card:hover .bf-fv-img::before, .bf-fv-card:hover .bf-fv-img::after {
   background-color: var(--bf-chip) !important; opacity: 0;
   transition: transform var(--bf-mk-t) var(--bf-ease), background-color var(--bf-mk-t) ease, opacity 0s linear var(--bf-mk-t) !important;
 }
-.card .cardOverlayButton-br button:has(.playstatebutton-icon-played, .ratingbutton-icon-withrating, .MuiSvgIcon-colorError), .bf-fv-card .bf-fv-br button.on { opacity: 0; }
-.card:hover .cardOverlayButton-br button:has(.playstatebutton-icon-played, .ratingbutton-icon-withrating, .MuiSvgIcon-colorError), .bf-fv-card:hover .bf-fv-br button.on {
+.card .cardOverlayButton-br button:has(.playstatebutton-icon-played, .ratingbutton-icon-withrating, .MuiSvgIcon-colorError) { opacity: 0; }
+.card .cardOverlayButton-br button.bf-h-on, .bf-fv-card .bf-fv-br button.on { opacity: 0; }
+.card:hover .cardOverlayButton-br button:has(.playstatebutton-icon-played, .ratingbutton-icon-withrating, .MuiSvgIcon-colorError) {
+  opacity: 1; transition: transform var(--bf-t-fast) var(--bf-ease), background-color var(--bf-t-fast), opacity 0s linear var(--bf-mk-t);
+}
+.card:hover .cardOverlayButton-br button.bf-h-on, .bf-fv-card:hover .bf-fv-br button.on {
   opacity: 1; transition: transform var(--bf-t-fast) var(--bf-ease), background-color var(--bf-t-fast), opacity 0s linear var(--bf-mk-t);
 }
 html.bf-flat { --bf-mk-t: 0ms; }
 .bf-tv .bf-fv-card .bf-fv-br button.on, .layout-mobile .bf-fv-card .bf-fv-br button.on { opacity: 1; }
 /* the corner check at the top only where the card has no "watched" button (phone, TV) */
-.card:has(.cardOverlayButton-br :is(.playstatebutton-icon-played, svg[data-testid="CheckIcon"].MuiSvgIcon-colorError)) .playedIndicator { display: none !important; }
+.card:has(.cardOverlayButton-br .playstatebutton-icon-played, .cardOverlayButton-br svg[data-testid="CheckIcon"].MuiSvgIcon-colorError) .playedIndicator { display: none !important; }
+.card.bf-h-seen.bf-h-br .playedIndicator { display: none !important; }
 /* "New", on the same line as the marks */
 .layout-desktop .card[data-bf-new]:has(.cardOverlayButton-br) .cardScalable::after { bottom: calc(1 * var(--bf-k) + var(--bf-cb) / 2); }
+.layout-desktop .card[data-bf-new].bf-h-br .cardScalable::after { bottom: calc(1 * var(--bf-k) + var(--bf-cb) / 2); }
 
 /* =====================================================================
    26/12 — BUTTONS: a thin ring in the accent colour around the glass (--bf-btn)
    ===================================================================== */
+body:has(#homeTab.is-active) header.MuiAppBar-root .MuiStack-root > a[href$="#/"], body:has(#favoritesTab.is-active) header.MuiAppBar-root .MuiStack-root > a[href*="#/home?tab=1"] { box-shadow: var(--bf-btn-ring); }
 html[data-theme="dark"] header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root > a.MuiButton-colorPrimary,
-body:has(#homeTab.is-active) header.MuiAppBar-root .MuiStack-root > a[href$="#/"], body:has(#favoritesTab.is-active) header.MuiAppBar-root .MuiStack-root > a[href*="#/home?tab=1"],
 .layout-desktop #bf-sortbar > button.on,
 .layout-desktop #library-view-menu .MuiMenuItem-root.Mui-selected,
 .bf-tab.on,
@@ -3737,6 +3757,7 @@ body:has(#homeTab.is-active) header.MuiAppBar-root .MuiStack-root > a[href$="#/"
 .MuiButton-root.MuiButton-containedPrimary, .MuiFab-root.MuiFab-primary { background: var(--bf-btn) !important; color: var(--bf-btn-ink) !important; box-shadow: var(--bf-btn-ring) !important; }
 /* no profile picture: Jellyfin fills the disc with its blue */
 .MuiAvatar-root.MuiAvatar-colorDefault:not(:has(img)) { background: var(--bf-btn) !important; color: var(--bf-btn-ink) !important; box-shadow: var(--bf-btn-ring); }
+.MuiAvatar-root.MuiAvatar-colorDefault.bf-h-no { background: var(--bf-btn) !important; color: var(--bf-btn-ink) !important; box-shadow: var(--bf-btn-ring); }
 .MuiButton-root.MuiButton-containedPrimary:hover, .MuiFab-root.MuiFab-primary:hover { filter: brightness(1.2); }
 
 /* =====================================================================
@@ -3957,7 +3978,7 @@ html.bf-flat .bf-ts, html.bf-flat .bf-news { animation: none; }
 .bf-tv .bf-ts :focus { outline: calc(3 * var(--bf-k)) solid var(--bf-focus) !important; outline-offset: 2px; }
 .bf-tv .bf-ts { --q: calc(1.4 * var(--bf-k)); }
 /* phone: a sheet from the bottom, over the bar */
-.layout-mobile .bf-ts-v { display: block; position: fixed; inset: 0; z-index: 1399; background: rgba(0,0,0,.35); }
+.layout-mobile .bf-ts-v { display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1399; background: rgba(0,0,0,.35); }
 .layout-mobile .bf-ts { --q: 1px; left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: 78vh; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
 
 /* the note under the profile picture, once */
@@ -4013,11 +4034,11 @@ html.bf-pale .sliderBubble .sliderBubbleText, html.bf-pale .sliderBubble .chapte
    button and drag to move a row (blackfrost.js, html.bf-drag)
    ===================================================================== */
 .layout-desktop:not(.bf-tv) .card.card-hoverable { pointer-events: none !important; }
-.layout-desktop:not(.bf-tv) .card.card-hoverable :is(.cardScalable, .cardText, .itemSelectionPanel) { pointer-events: auto; }
+.layout-desktop:not(.bf-tv) .card.card-hoverable .cardScalable, .layout-desktop:not(.bf-tv) .card.card-hoverable .cardText, .layout-desktop:not(.bf-tv) .card.card-hoverable .itemSelectionPanel { pointer-events: auto; }
 .layout-desktop:not(.bf-tv) .card.card-hoverable .cardText { width: -moz-fit-content; width: fit-content; max-width: 100%; box-sizing: border-box; margin-left: auto; margin-right: auto; }
 .layout-desktop:not(.bf-tv) .card.card-hoverable .cardText:not(.cardTextCentered) { margin-left: 0; }
 .layout-desktop:not(.bf-tv) .bf-fv-card { pointer-events: none; }
-.layout-desktop:not(.bf-tv) .bf-fv-card :is(.bf-fv-img, .bf-fv-t) { pointer-events: auto; }
+.layout-desktop:not(.bf-tv) .bf-fv-card .bf-fv-img, .layout-desktop:not(.bf-tv) .bf-fv-card .bf-fv-t { pointer-events: auto; }
 .layout-desktop:not(.bf-tv) .bf-fv-t { width: -moz-fit-content; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; }
 .bf-selecting .card-hoverable:hover .cardScalable { transform: none !important; }
 html.bf-drag, html.bf-drag * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
@@ -4040,7 +4061,7 @@ html.bf-lite.bf-js[data-theme="dark"] header.MuiAppBar-root::after { -webkit-mas
    27/12 — REQUESTS: the page "Request content" (blackfrost-requests.js), in Jellyfin's Search page.
    --q: the unit; a computer and a TV follow the window, a phone does not
    ===================================================================== */
-html.bf-rq-on .page:has(> .bf-rq) > :not(.bf-rq) { display: none !important; }
+html.bf-rq-on .page.bf-rq-host > :not(.bf-rq) { display: none !important; }
 html.bf-rq-on.bf-tv .skinHeader .pageTitle { visibility: hidden; }   /* "Search": the page has its own title */
 .bf-rq { --q: var(--bf-k); --b: var(--bf-cb); --i: var(--bf-ci); --m: calc(10 * var(--q) + 1px); --e: 14.88px; --n: 3; --r: 3.3vw; --g: calc(1.2 * var(--e));
   box-sizing: border-box; display: flex; flex-direction: column; min-height: calc(100vh - 100 * var(--q)); padding: calc(28 * var(--q)) var(--bf-edge) calc(18 * var(--q)); color: var(--bf-paper); font: 500 calc(14 * var(--q))/1.4 var(--bf-font); }
@@ -4110,14 +4131,14 @@ html.bf-rq-on.bf-tv .skinHeader .pageTitle { visibility: hidden; }   /* "Search"
 @media (min-width: 2500px) { .bf-rq.thumb { --n: 6; } }
 .bf-tv .bf-rq { --n: 6; }
 .bf-tv .bf-rq.thumb { --n: 4; }
-.bf-rq.thumb .bf-rq-g .bf-rq-p { aspect-ratio: 16 / 9; }
+.bf-rq.thumb .bf-rq-g .bf-rq-p { padding-bottom: 56.25%; }
 .bf-rq-tl + .bf-rq-g { margin-top: calc(24 * var(--q)); }
 .layout-mobile .bf-rq-tl + .bf-rq-g { margin-top: 16px; }
 .bf-rq-c { min-width: 0; text-align: center; animation: bf-rise 335ms var(--bf-ease) backwards; }
 .bf-rq-c.still, html.bf-flat .bf-rq-c { animation: none; }
 .bf-rq-c > b { display: block; margin: 0; font: 600 1em/1.7 var(--bf-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bf-rq-c > small { display: block; margin: 0; font-size: .86em; line-height: 1.45; color: var(--bf-paper-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bf-rq-p { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: var(--bf-r-card); overflow: hidden; background: var(--bf-ink-3); }
+.bf-rq-p { position: relative; display: block; height: 0; padding: 0 0 150%; border-radius: var(--bf-r-card); overflow: hidden; background: var(--bf-ink-3); }
 .layout-mobile .bf-rq-p { border-radius: min(var(--bf-r-card), 14px); }
 .bf-rq-p::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--bf-hair-2); pointer-events: none; }
 .bf-rq-p img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
@@ -4168,7 +4189,7 @@ button.bf-rq-go:disabled { background: rgba(255,255,255,.08) !important; box-sha
 .bf-rq-win { z-index: 1401; outline: none; }
 .layout-desktop .bf-rq-win { left: 0; right: 0; top: 0; bottom: 0; margin: auto; height: -moz-fit-content; height: fit-content; max-height: calc(100vh - 48px); width: calc(480 * var(--q)); }
 .bf-rq-wh { flex: none; display: flex; align-items: center; gap: calc(16 * var(--q)); padding: calc(18 * var(--q)) calc(14 * var(--q)) calc(14 * var(--q)) calc(20 * var(--q)); }
-.bf-rq-wh .bf-rq-p { flex: none; width: calc(56 * var(--q)); border-radius: calc(10 * var(--q)); }
+.bf-rq-wh .bf-rq-p { flex: none; width: calc(56 * var(--q)); height: calc(84 * var(--q)); padding: 0; border-radius: calc(10 * var(--q)); }
 .bf-rq-wh > div { flex: 1; min-width: 0; }
 .bf-rq-wh h2 { margin: 0; font: 700 calc(19 * var(--q))/1.25 var(--bf-display); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .bf-rq-wh p { margin: calc(3 * var(--q)) 0 0; color: #a3a3a0; }
@@ -4182,7 +4203,7 @@ button.bf-rq-go:disabled { background: rgba(255,255,255,.08) !important; box-sha
 .bf-rq-s > i .bf-ic { width: calc(17 * var(--q)); height: calc(17 * var(--q)); }
 button.bf-rq-s > i { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45); }
 button.bf-rq-s > i .bf-ic { visibility: hidden; position: absolute; }
-button.bf-rq-s:is([aria-checked="true"], [aria-checked="mixed"]) > i { background: var(--bf-btn); box-shadow: var(--bf-btn-ring); color: var(--bf-btn-ink); }
+button.bf-rq-s[aria-checked="true"] > i, button.bf-rq-s[aria-checked="mixed"] > i { background: var(--bf-btn); box-shadow: var(--bf-btn-ring); color: var(--bf-btn-ink); }
 button.bf-rq-s[aria-checked="true"] > i .bf-ic:first-child, button.bf-rq-s[aria-checked="mixed"] > i .bf-ic:last-child { visibility: visible; }
 .bf-rq-s > b { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bf-rq-s > small { flex: 1 1 auto; min-width: max-content; font-size: calc(13 * var(--q)); color: #a3a3a0; text-align: right; white-space: nowrap; }
@@ -4205,10 +4226,10 @@ button.bf-rq-s[aria-checked="true"] > i .bf-ic:first-child, button.bf-rq-s[aria-
 .bf-rq-t button { flex: none; min-height: calc(44 * var(--q)); margin-right: calc(-12 * var(--q)); padding: 0 calc(14 * var(--q)); border-radius: 999px; color: var(--bf-accent-fg); }
 .bf-rq-t button:hover { background: rgba(255,255,255,.09); }
 html.bf-flat .bf-rq-t { animation: none; }
-.bf-rq :is(button, a):focus-visible, .bf-rq-win :is(button, a):focus-visible, .bf-rq-t button:focus-visible { outline: 2px solid var(--bf-paper); outline-offset: 2px; }
+.bf-rq button:focus-visible, .bf-rq a:focus-visible, .bf-rq-win button:focus-visible, .bf-rq-win a:focus-visible, .bf-rq-t button:focus-visible { outline: 2px solid var(--bf-paper); outline-offset: 2px; }
 /* the remote's focus */
-.bf-tv .bf-rq :is(button, a):focus, .bf-tv .bf-rq-win button:focus, .bf-tv .bf-rq-t button:focus { outline: calc(3 * var(--bf-k)) solid var(--bf-focus); outline-offset: 2px; }
-.bf-tv .bf-rq-c:has(button:focus) .bf-rq-p { box-shadow: 0 0 0 calc(4 * var(--bf-k)) var(--bf-focus); }
+.bf-tv .bf-rq button:focus, .bf-tv .bf-rq a:focus, .bf-tv .bf-rq-win button:focus, .bf-tv .bf-rq-t button:focus { outline: calc(3 * var(--bf-k)) solid var(--bf-focus); outline-offset: 2px; }
+.bf-tv .bf-rq-c:focus-within .bf-rq-p { box-shadow: 0 0 0 calc(4 * var(--bf-k)) var(--bf-focus); }
 .bf-rq-tl + h2 { margin-top: calc(26 * var(--q)); }
 .bf-rq-c > b > a { color: inherit !important; text-decoration: none; }
 .bf-rq-c > b > a:hover { color: #fff !important; }
@@ -4284,7 +4305,7 @@ html.bf-flat .bf-rq-t { animation: none; }
 .bf-rq-row .emby-scroller::-webkit-scrollbar { display: none; }
 .bf-rq-row .scrollSlider { display: flex; gap: calc(20 * var(--q)); width: max-content; padding: 2px var(--bf-edge) calc(12 * var(--q)) 0 !important; margin: 0 !important; }
 .bf-rq-sc { flex: none; width: calc(140 * var(--q)); text-align: center; }
-.bf-rq-sc.p .bf-rq-p { aspect-ratio: 4 / 5; }
+.bf-rq-sc.p .bf-rq-p { padding-bottom: 125%; }
 .bf-rq-sc.p .bf-rq-no { font: 700 calc(34 * var(--q))/1 var(--bf-display); }
 .bf-rq-sc.have .bf-rq-p > img, .bf-rq-sc.asked .bf-rq-p > img { filter: brightness(.5); }
 .bf-rq-sc > b { display: block; margin-top: calc(10 * var(--q)); font: 600 calc(14 * var(--q))/1.3 var(--bf-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -4323,8 +4344,8 @@ html.bf-flat .bf-rq-t { animation: none; }
 .layout-desktop:not(.bf-tv) .bf-rq-g .bf-rq-c:not(.bone) { position: relative; }
 .layout-desktop:not(.bf-tv) .bf-rq-g .bf-rq-c:not(.bone):hover { z-index: 2; }
 .layout-desktop:not(.bf-tv) .bf-rq-c:not(.bone) > .bf-rq-p { transform-origin: 50% 92%; transition: transform 300ms cubic-bezier(.2,.7,.3,1), box-shadow 300ms cubic-bezier(.2,.7,.3,1); }
-.layout-desktop:not(.bf-tv) .bf-rq-c > .bf-rq-p > :is(.bf-rq-l, .bf-rq-sh) { clip-path: inset(0 round var(--bf-r-card)); }
-.layout-desktop:not(.bf-tv) .bf-rq-c > :is(b, small) { position: relative; z-index: 4; transition: color 265ms ease; }
+.layout-desktop:not(.bf-tv) .bf-rq-c > .bf-rq-p > .bf-rq-l, .layout-desktop:not(.bf-tv) .bf-rq-c > .bf-rq-p > .bf-rq-sh { clip-path: inset(0 round var(--bf-r-card)); }
+.layout-desktop:not(.bf-tv) .bf-rq-c > b, .layout-desktop:not(.bf-tv) .bf-rq-c > small { position: relative; z-index: 4; transition: color 265ms ease; }
 .layout-desktop:not(.bf-tv) .bf-rq-c:hover > b { color: #fff; }
 .layout-desktop:not(.bf-tv) .bf-rq-c:not(.bone):hover > .bf-rq-p { transform: translateZ(0) scale(1.06); transition-duration: 335ms; transition-timing-function: cubic-bezier(.16,1,.3,1);
   box-shadow: 0 0 calc(8 * var(--bf-k)) 0 rgb(var(--bf-accent-rgb, 245 245 244) / .25), 0 calc(12 * var(--bf-k)) calc(30 * var(--bf-k)) calc(2 * var(--bf-k)) rgb(var(--bf-accent-rgb, 245 245 244) / .14), 0 calc(26 * var(--bf-k)) calc(46 * var(--bf-k)) calc(-16 * var(--bf-k)) rgba(0,0,0,.92); }
@@ -4341,7 +4362,57 @@ html.bf-flat .bf-rq-t { animation: none; }
 /* change, remove: with the pointer or the keyboard, as on the home page. A touch screen always has them */
 @media (hover: hover) {
   .layout-desktop:not(.bf-tv) .bf-rq-bs { opacity: 0; transition: opacity 300ms ease; }
-  .layout-desktop:not(.bf-tv) .bf-rq-c:hover .bf-rq-bs, .layout-desktop:not(.bf-tv) .bf-rq-c:has(:focus-visible, [aria-busy]) .bf-rq-bs { opacity: 1; }
+  .layout-desktop:not(.bf-tv) .bf-rq-c:hover .bf-rq-bs, .bf-nohas.layout-desktop:not(.bf-tv) .bf-rq-c:focus-within .bf-rq-bs { opacity: 1; }
+  .layout-desktop:not(.bf-tv) .bf-rq-c:has(:focus-visible, [aria-busy]) .bf-rq-bs { opacity: 1; }
 }
 html.bf-flat .bf-rq-c > .bf-rq-p, html.bf-flat .bf-rq-c > .bf-rq-p::before, html.bf-flat .bf-rq-c .bf-rq-sh, html.bf-flat .bf-rq-c .bf-rq-bs, html.bf-flat .bf-rq-c .bf-rq-b { transition: none !important; }
 html.bf-flat .bf-rq-c:hover > .bf-rq-p, html.bf-flat .bf-rq-c .bf-rq-b:hover { transform: none !important; }
+
+/* =====================================================================
+   29/12 — REQUESTS, engines without gap in flex rows: margins, as in "11b. OLDER CHROMIUM" above
+   ===================================================================== */
+@supports not (appearance: none) {
+  :root .bf-rq h2 > * + *, :root .bf-rq h2 > span { margin-left: calc(10 * var(--q)); }
+  :root .bf-rq-bar > * + * { margin-left: calc(12 * var(--q)); }
+  :root .bf-rq-tl > * { margin-right: 10px; margin-bottom: 6px; }
+  :root .bf-rq-tl > :last-child { margin-right: 0; }
+  :root .bf-rq-bs > * + * { margin-left: calc(5 * var(--q)); }
+  :root .bf-rq-msg > * + * { margin-top: calc(18 * var(--q)); }
+  :root .bf-rq-wh > * + * { margin-left: calc(16 * var(--q)); }
+  :root .bf-rq-win .bf-rq-s > * + * { margin-left: calc(14 * var(--q)); }
+  :root .bf-rq-two > * + * { margin-left: calc(20 * var(--q)); }
+  :root .bf-rq-t > * + *, :root .bf-rq-fu > * + * { margin-left: calc(10 * var(--q)); }
+  :root .bf-rq .bf-rq-a > .bf-ic, :root .bf-rq-a > .bf-rq-w { margin-right: calc(10 * var(--q)); }
+  :root .bf-rq-mi > * { margin: 0 calc(18 * var(--q)) calc(6 * var(--q)) 0; }
+  :root .bf-rq-mi .st > .bf-ic { margin-right: calc(4 * var(--q)); }
+  :root .bf-rq-as > *, :root .bf-rq-dc .lk > * { margin: 0 calc(10 * var(--q)) calc(8 * var(--q)) 0; }
+  :root .bf-rq-by > * { margin: 0 calc(26 * var(--q)) calc(12 * var(--q)) 0; }
+  :root .bf-rq-by > div > * + * { margin-left: calc(11 * var(--q)); }
+  :root .bf-rq-row .scrollSlider > * + * { margin-left: calc(20 * var(--q)); }
+}
+
+/* =====================================================================
+   29/12 — ENGINES WITHOUT :focus-visible (Chromium < 86): the script says when the keyboard is in use (html.bf-kbd,
+   oldEngine). With the mouse, no ring around what was clicked
+   ===================================================================== */
+.bf-nofv:not(.bf-kbd):not(.bf-tv) button:focus, .bf-nofv:not(.bf-kbd):not(.bf-tv) a:focus, .bf-nofv:not(.bf-kbd):not(.bf-tv) [tabindex]:focus { outline: none; }
+button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }   /* Chromium 86 to 89 still draw one */
+.bf-kbd.layout-desktop .bf-back:focus { outline: 2px solid var(--bf-accent-fg); outline-offset: 3px; }
+.bf-kbd .emby-checkbox:focus + span + .checkboxOutline { box-shadow: 0 0 0 3px rgb(var(--bf-accent-rgb, 245 245 244) / .35); }
+.bf-kbd .bf-slot:focus .bf-rb, .bf-kbd .bf-tab:focus, .bf-kbd .bf-bt:focus, .bf-kbd .bf-pn-i:focus, .bf-kbd .bf-logo:focus { outline: 2px solid var(--bf-accent-fg); outline-offset: 3px; }
+.bf-kbd .bf-slot:focus .bf-tip { opacity: 1; transform: translate3d(0,-50%,0); }
+.bf-kbd .bf-wn-go:focus, .bf-kbd .bf-wn-x:focus { outline: none; box-shadow: 0 0 0 3px var(--bf-ink-1), 0 0 0 5px var(--bf-paper); }
+.bf-kbd .bf-ts :focus, .bf-kbd .bf-news :focus { outline: 2px solid var(--bf-accent-fg); outline-offset: 2px; }
+.bf-kbd .bf-rq button:focus, .bf-kbd .bf-rq a:focus, .bf-kbd .bf-rq-win button:focus, .bf-kbd .bf-rq-win a:focus, .bf-kbd .bf-rq-t button:focus { outline: 2px solid var(--bf-paper); outline-offset: 2px; }
+
+/* Theme settings and the news note, engines without gap in flex rows */
+@supports not (appearance: none) {
+  :root .bf-ts-b > * + * { margin-top: calc(14 * var(--q)); }
+  :root .bf-ts-c > * + *, :root .bf-ts-pick > div > * + * { margin-top: calc(12 * var(--q)); }
+  :root .bf-ts-pick > * + * { margin-left: calc(22 * var(--q)); }
+  :root .bf-ts-pick label > * + * { margin-top: 4px; }
+  :root .bf-ts .bf-ts-r > * + * { margin-left: calc(16 * var(--q)); }
+  :root .bf-ts-f > * + * { margin-left: calc(10 * var(--q)); }
+  :root .bf-rq-sl.bf-ts-b > * + * { margin-top: calc(4 * var(--q)); }
+  :root .bf-news > * + * { margin-left: calc(6 * var(--q)); }
+}

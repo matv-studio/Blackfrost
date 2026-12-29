@@ -557,7 +557,7 @@ with sync_playwright() as p:
     find = lambda g, q: (g.fill(".bf-rq-bar input", q), g.wait_for_timeout(3500))
     try:
         nav = r.evaluate("()=>[[...document.querySelectorAll('#bf-cap .bf-tab')].map(e=>e.dataset.k),[...document.querySelectorAll('.bf-rail .bf-slot')].map(e=>e.getAttribute('aria-label'))]")
-        ok("top bar: left of the magnifier; side bar: under it", nav[0].index("req") + 1 == nav[0].index("search") and nav[1].index("Recherche") + 1 == nav[1].index("Demander un contenu"), nav)
+        ok("top bar: left of the magnifier; side bar: under it", nav[0].index("req") + 1 == nav[0].index("search") and nav[1].index("Recherche") + 1 == nav[1].index("Demander du contenu"), nav)
         r.click('.bf-tab[data-k="req"]')
         r.wait_for_timeout(2500)
         z = r.evaluate("()=>{var b=document.querySelector('.bf-rq'),i=b.querySelector('.bf-rq-bar').getBoundingClientRect();return {alone:b.classList.contains('alone'),mid:Math.abs(i.left+i.width/2-innerWidth/2),focus:document.activeElement===b.querySelector('input'),on:document.querySelector('.bf-tab.on').dataset.k,x:document.documentElement.scrollWidth-innerWidth,other:[...b.parentNode.children].filter(e=>e!==b&&e.offsetHeight).length}}")
@@ -594,7 +594,8 @@ with sync_playwright() as p:
         a1 = go()
         r.click('.bf-rq-win [data-n="4"]')
         a2 = (go(), r.get_attribute('.bf-rq-win [data-w="all"]', "aria-checked"))
-        ok("all the seasons in one click, then one less", a1 == ("Demander toutes les saisons", False) and a2 == (("Demander 8 saisons", False), "mixed"), (a1, a2))
+        sp = r.get_attribute('.bf-rq-win [data-n="0"]', "aria-checked")
+        ok("all the seasons in one click, not the specials, then one less", a1 == ("Demander toutes les saisons", False) and a2 == (("Demander 8 saisons", False), "mixed") and sp == "false", (a1, a2, sp))
         r.click('.bf-rq-win [data-w="all"]')
         r.click('.bf-rq-win [data-w="all"]')
         ok("again: none", go()[1])
@@ -1149,7 +1150,7 @@ with sync_playwright() as p:
     save(g)
     reload(g, 8000)
     many = g.evaluate("()=>[...document.querySelectorAll('#bf-cap .bf-tab-ic')].map(a=>a.title)")
-    ok("more than four: Home and Favorites as icons, named on hover", sorted(many) == ["Accueil", "Demander un contenu", "Favoris", "Recherche"], many)
+    ok("more than four: Home and Favorites as icons, named on hover", sorted(many) == ["Accueil", "Demander du contenu", "Favoris", "Recherche"], many)
     settings(g)
     for s in ("look", "nav", "home"):
         tab(g, s)

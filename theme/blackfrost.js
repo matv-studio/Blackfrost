@@ -31,7 +31,7 @@
   var STR = {
     fr: {
       select: 'Sélectionner', logo: (CFG.name || 'Blackfrost') + ' · Accueil', mainNav: 'Navigation principale', home: 'Accueil', favs: 'Favoris',
-      search: 'Recherche', req: 'Demander un contenu', reqS: 'Demander', dash: 'Tableau de bord', menu: 'Menu', quickMenu: 'Menu rapide', closeMenu: 'Fermer le menu', close: 'Fermer',
+      search: 'Recherche', req: 'Demander du contenu', reqS: 'Demander', dash: 'Tableau de bord', menu: 'Menu', quickMenu: 'Menu rapide', closeMenu: 'Fermer le menu', close: 'Fermer',
       libs: 'Bibliothèques', you: 'Vous', settings: 'Paramètres', signOut: 'Se déconnecter', server: 'Serveur',
       metaMgr: 'Gestionnaire de métadonnées', profile: 'Profil', play: 'Lecture', resume: 'Reprendre', details: 'Détails',
       markSeen: 'Marquer comme vu', fav: 'Favori', seen: 'Vu', discover: 'À découvrir', minLeft: '{n} min restantes',
@@ -140,6 +140,40 @@
       if (p < 1) id = requestAnimationFrame(step); else if (sc.bfStop) sc.bfStop();
     });
   }
+  /* ---------- engines without :has (Jellyfin Media Player: Chromium 83 to 87; TVs before 2023): what the CSS reads there
+     from a card's content, said with classes (bf-h-*) ---------- */
+  (function () {
+    var has = true, t = 0;
+    try { D.querySelector(':has(a)'); } catch (e) { has = false; }
+    try { D.querySelector(':focus-visible'); } catch (e) {
+      H.classList.add('bf-nofv');
+      D.addEventListener('keydown', function (k) { if (/^(Tab|Arrow|Enter$| $)/.test(k.key)) H.classList.add('bf-kbd'); }, true);
+      ['mousedown', 'pointerdown', 'touchstart'].forEach(function (n) { D.addEventListener(n, function () { H.classList.remove('bf-kbd'); }, { capture: true, passive: true }); });
+    }
+    if (has) return;
+    H.classList.add('bf-nohas');
+    function set(e, c, on) { if (e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); }
+    var FAV = '.ratingbutton-icon-withrating, svg[data-testid="FavoriteIcon"].MuiSvgIcon-colorError', SEEN = '.playstatebutton-icon-played, svg[data-testid="CheckIcon"].MuiSvgIcon-colorError';
+    function marks() {
+      t = 0;
+      if (playing()) return;
+      [].forEach.call(D.querySelectorAll('.card'), function (c) {
+        var b = c.querySelector('.cardOverlayButton-br');
+        set(c, 'bf-h-br', b); set(c, 'bf-h-fav', b && b.querySelector(FAV)); set(c, 'bf-h-seen', b && b.querySelector(SEEN)); set(c, 'bf-h-bar', c.querySelector('.itemProgressBar, .itemLinearProgress'));
+        if (b) [].forEach.call(b.querySelectorAll('button'), function (x) { set(x, 'bf-h-on', x.querySelector(FAV + ', ' + SEEN + ', .MuiSvgIcon-colorError')); });
+      });
+      [].forEach.call(D.querySelectorAll('.bf-fv-card'), function (c) { set(c, 'bf-h-fav', c.querySelector('button[data-a="fav"].on')); set(c, 'bf-h-seen', c.querySelector('button[data-a="seen"].on')); });
+      [].forEach.call(D.querySelectorAll('.MuiAvatar-root'), function (a) { set(a, 'bf-h-no', !a.querySelector('img')); if (a.parentElement.nodeName === 'BUTTON') set(a.parentElement, 'bf-h-av', true); });
+    }
+    function soon() { if (!t) t = setTimeout(marks, 60); }
+    bfWatch(soon);
+    // a button pressed changes its class, not the page's structure
+    new MutationObserver(function (l) {
+      for (var i = 0; i < l.length; i++) if (l[i].target.closest && l[i].target.closest('.cardOverlayButton-br, .bf-fv-br')) return soon();
+    }).observe(H, { attributes: true, attributeFilter: ['class'], subtree: true });
+    soon();
+  })();
+
   /* ---------- Jellyfin Desktop: black squares. Qt (6.9, Windows) hands a picture of the page over without waiting for
      the graphics card to have finished drawing it, and a page at rest is not drawn again: the unfinished picture stays
      until something moves. So, after each change, the window is drawn a few more times; everything is ready by then.

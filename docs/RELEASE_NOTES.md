@@ -1,3 +1,11 @@
+## Theme 1.3.4
+
+Theme only: installed from Blackfrost › Updates or at night, no new plugin version.
+
+- Jellyfin Media Player (Mac, Windows, Linux) and other apps with an older engine: the cards of Home and Favorites answer to the pointer again, and the Request content page is drawn as elsewhere (posters, spacing, a single search field).
+- Same engines: the watched and favourite marks on the cards, the spacing of Theme settings and of the plugin page, and the outline that shows where the keyboard is.
+- French: "Demander un contenu" becomes "Demander du contenu".
+
 ## Theme 1.3.3
 
 Theme only: installed from Blackfrost › Updates or at night, no new plugin version.

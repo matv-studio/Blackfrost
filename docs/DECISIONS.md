@@ -158,3 +158,13 @@ Deux enregistrements de l'utilisateur (thème 1.3.1), étudiés image par image.
 - Tri de la liste « En attente » : date de sortie ou ajouts récents (date de la demande), et sens inverse. Mêmes mots, même ordre et même geste que la barre des bibliothèques ; choisi par compte et par appareil. Un titre sans date va toujours à la fin. Pas de tri sur les résultats de recherche : TMDB les classe par pertinence. Téléphone : la barre est à côté de « En attente », la rangée du haut est pleine.
 - Le serveur (plugin 1.2.0) n'envoie que l'année de sortie : à année égale, la demande la plus récente passe devant. Le thème lit la date exacte (`Date`) dès que le plugin la donne.
 - Molette dans Jellyfin Desktop : l'utilisateur trouvait le glissement de D38 lent. Constante de temps 62 -> 20 ms, arrêt en 0,12 s, distance inchangée.
+
+## D40 - Moteurs anciens : Jellyfin Media Player (29/12/2026)
+Signalé par l'utilisateur sur Mac : rien au survol de l'accueil, page des demandes sans affiches.
+- **Cause** : Jellyfin Media Player 1.12.0 utilise Qt 5.15, donc Chromium 83. Un sélecteur inconnu (`:is`, `:has`, `:focus-visible`) fait tomber toute la règle, liste comprise ; `aspect-ratio`, `inset` et `gap` en flex n'existent pas. Au survol, `pointer-events: none` était compris, la règle qui le rétablit sur l'image non.
+- **Plancher du thème : Chromium 83.** `:is` retiré ; hauteurs par `padding-bottom` ; `:has` seul dans sa règle, doublé d'une classe posée par le script là où il manque (`bf-h-*`, `html.bf-nohas`) ; marges dans `@supports not (appearance: none)` ; clavier : `html.bf-nofv` et `html.bf-kbd`.
+- `tools/theme.py` refuse désormais ces écritures, donc la CI aussi.
+- Vérifié dans Chromium 83 et 88 : accueil, favoris, demandes (affiches, vignettes, saisons, fiche), fenêtre du thème, page du plugin ; fiches, bibliothèques et recherche dans Chromium 83, ordinateur et TV. Les 1 745 règles ont été soumises au moteur. Non vérifié : un vrai Mac.
+- **Carrés noirs** : sans rapport. Ils sont vus dans Jellyfin Desktop 2.1.0-pre2, Qt 6.9.3 (Chromium 130), qui connaît toutes ces écritures ; cause en D38.
+- « Toutes les saisons » ne coche ni les épisodes spéciaux (règle confirmée par l'utilisateur le 29/12/2026) ni les saisons à venir.
+- Piège des essais : fermer brutalement un navigateur peut arrêter Jellyfin 12.4 (`SynchronizationLockException` dans `WebSocketController.DisposeAsync`, hors plugin).

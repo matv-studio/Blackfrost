@@ -1,7 +1,8 @@
 # État
 
-Mis à jour le 28/12/2026.
+Mis à jour le 29/12/2026.
 
+- Publié le 29/12/2026 : thème 1.3.4 (D40, moteurs anciens).
 - Publié le 28/12/2026 : thème 1.3.3 (D39).
 - Publiés le 27/12/2026 : plugin 1.2.0 et thème 1.3.0 (D35).
 - Publié le 27/12/2026 : thème 1.3.2 (D38).
@@ -16,6 +17,8 @@ Mis à jour le 28/12/2026.
 - La feuille de style ne s'applique pas au tableau de bord, comme le CSS personnalisé de Jellyfin.
 
 - Jellyfin Desktop : pas de fenêtre de choix de fichier, pas de raccourci de rechargement. La page de réglages accepte glisser et coller, et remplace d'elle-même un chargeur périmé.
+- Moteurs anciens (Jellyfin Media Player, Chromium 83) : règles d'écriture en D40, contrôlées par `tools/theme.py`.
+- Rejouer la suite sur un serveur d'essai déjà utilisé : supprimer d'abord les thèmes 9.x gardés dans `themes/` et vider `ThemeId`, sinon l'ancien thème est servi.
 - `link.disabled` posé pendant le chargement de la feuille n'est pas fiable (Chromium) : le chargeur utilise `media="not all"`.
 
 ## Prochaines étapes

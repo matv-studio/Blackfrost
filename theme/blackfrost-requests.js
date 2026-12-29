@@ -15,7 +15,7 @@
   var D = document, H = D.documentElement, IMG = 'https://image.tmdb.org/t/p/';
   var STR = {
     fr: {
-      title: 'Demander un contenu', short: 'Demander', ph: 'Titre d’un film ou d’une série', phS: 'Film ou série', field: 'Titre d’un film ou d’une série', clear: 'Effacer',
+      title: 'Demander du contenu', short: 'Demander', ph: 'Titre d’un film ou d’une série', phS: 'Film ou série', field: 'Titre d’un film ou d’une série', clear: 'Effacer',
       type: 'Type', all: 'Tout', movies: 'Films', series: 'Séries', movie: 'Film', serie: 'Série', waiting: 'En attente', none: 'Aucun titre trouvé', noType: 'Rien de ce type', down: 'TMDB ne répond pas', retry: 'Réessayer',
       failed: 'La demande n’est pas passée', busy: 'Recherche en cours', ask: 'Demander', have: 'Déjà disponible', partly: 'En partie disponible', nextS: 'Saison {n} manquante', nextSoon: 'Saison {n} à venir', asked: 'Déjà demandé', mine: 'Demandé par toi', by: 'Demandé par {n}', gone: 'un compte supprimé',
       drop: 'Retirer la demande', dropAll: 'Retirer pour tout le monde', edit: 'Modifier les saisons', added: 'Demande ajoutée', saved: 'Demande modifiée', dropped: 'Demande retirée', undo: 'Annuler', open: 'Ouvrir',
@@ -426,7 +426,7 @@
         look();
       });
       look();
-      (tv() ? b.querySelector('.bf-rq-s:is(button)') || b.querySelector('.bf-ts-x') : b).focus({ preventScroll: true });
+      (tv() ? b.querySelector('button.bf-rq-s') || b.querySelector('.bf-ts-x') : b).focus({ preventScroll: true });
     }, function () { busy(k, false); toast(T('down'), T('retry'), function () { seasons(v); }); });
   }
   // "Season 3", or "Saison 3" in another language than the app's: the app's own word. A season with a name keeps it
@@ -537,11 +537,13 @@
   function tick() {
     var on = here() && !!me();
     if (H.classList.contains('bf-rq-on') !== on) H.classList.toggle('bf-rq-on', on);
-    if (!on) { leave(); tip(); if (S.box) { S.cur = ''; S.box.remove(); S.box = null; shut(); if (TO.el) TO.el.remove(); } return; }
+    if (!on) { leave(); tip(); if (S.host) { S.host.classList.remove('bf-rq-host'); S.host = null; } if (S.box) { S.cur = ''; S.box.remove(); S.box = null; shut(); if (TO.el) TO.el.remove(); } return; }
     var i = D.querySelector('.page:not(.hide) #searchTextInput'), pg = i && i.closest('.page');
     if (S.box && pg && pg.contains(S.box)) return turn();
     if (!pg) return;
     if (S.user !== me()) { S.user = me(); S.q = ''; S.found = S.list = null; S.phase = ''; S.kind = 'all'; S.look = S.sort = null; }
+    if (S.host && S.host !== pg) S.host.classList.remove('bf-rq-host');
+    S.host = pg; pg.classList.add('bf-rq-host');   // Jellyfin's own search field and rows give way (CSS)
     pg.appendChild(S.box || build());
     S.first = !phone() && !tv();   // a keyboard: ready to type
     S.cur = wanted();
